@@ -1123,9 +1123,9 @@
     "semantic_hash": "b625b915a16f6ef6a4cb477b475dc199"
   },
   "resources/views/projects/show.blade.php": {
-    "mtime": 1795499167.3807206,
-    "seen": 1795615516.2130182,
-    "ast_hash": "c2a02137a6067b606c84c311c280aa95",
+    "mtime": 1795839747.0759573,
+    "seen": 1795839862.6250358,
+    "ast_hash": "121b1bdffca6aa42cedda021b6af2854",
     "semantic_hash": ""
   },
   "resources/views/settings/about.blade.php": {
@@ -1177,9 +1177,9 @@
     "semantic_hash": "3c6ce2e6d16444282b24a9aa63885563"
   },
   "routes/web.php": {
-    "mtime": 1795781446.5235498,
-    "seen": 1795781526.3099518,
-    "ast_hash": "694ca014ead1310bc8553682ecc88156",
+    "mtime": 1795839676.845645,
+    "seen": 1795839862.6250358,
+    "ast_hash": "b412fc46ea784cad6e1c390ea26d0775",
     "semantic_hash": ""
   },
   "tests/Feature/Actions/AddProjectMemberActionTest.php": {
@@ -1867,9 +1867,9 @@
     "semantic_hash": ""
   },
   ".ai/rules/app.md": {
-    "mtime": 1795781481.944705,
-    "seen": 1795781526.3099518,
-    "ast_hash": "5d87b81afa69ee0dc1ee19e894f80ad8",
+    "mtime": 1795839817.422332,
+    "seen": 1795839862.6250358,
+    "ast_hash": "7ee9d5cd3c43205804de74bf988452a0",
     "semantic_hash": ""
   },
   ".ai/rules/composer-json.md": {
@@ -2125,9 +2125,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795781481.944705,
-    "seen": 1795781526.3099518,
-    "ast_hash": "a058e6bebb99f9a84ad943ba8bd45d26",
+    "mtime": 1795839817.4204092,
+    "seen": 1795839862.6250358,
+    "ast_hash": "3ad164ed6ac42c8085e38504fa9cac10",
     "semantic_hash": ""
   },
   "docs/oauth-service-authorization.md": {
@@ -3061,15 +3061,45 @@
     "semantic_hash": ""
   },
   ".scratch/run-report/progress.md": {
-    "mtime": 1795781353.8386238,
-    "seen": 1795781526.3099518,
-    "ast_hash": "9a0c5dc12ad3cdf42d2db56bab1ca024",
+    "mtime": 1795839163.520921,
+    "seen": 1795839862.6250358,
+    "ast_hash": "67ef26bfebaa606842af7c99964f45da",
     "semantic_hash": ""
   },
   ".scratch/run-report/spec.md": {
     "mtime": 1795780601.1441417,
     "seen": 1795781526.3099518,
     "ast_hash": "0d7af8fd323d3def2e65d2f121ca23ca",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Projects/ProjectReportController.php": {
+    "mtime": 1795839782.4643724,
+    "seen": 1795839862.6250358,
+    "ast_hash": "3475e77ad84fd257ebbf8639b3adf211",
+    "semantic_hash": ""
+  },
+  "resources/views/projects/report.blade.php": {
+    "mtime": 1795839739.29982,
+    "seen": 1795839862.6250358,
+    "ast_hash": "edae90388abce7e903fc46bad01ed41c",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Projects/ProjectReportHttpTest.php": {
+    "mtime": 1795839795.815112,
+    "seen": 1795839862.6250358,
+    "ast_hash": "db64fb8fb2d2df528a579602ba602df7",
+    "semantic_hash": ""
+  },
+  ".scratch/project-report/plan.md": {
+    "mtime": 1795839596.0809584,
+    "seen": 1795839862.6250358,
+    "ast_hash": "724423c94a3ce58b0362765a23292e7f",
+    "semantic_hash": ""
+  },
+  ".scratch/project-report/spec.md": {
+    "mtime": 1795839486.4536366,
+    "seen": 1795839862.6250358,
+    "ast_hash": "fd09f89c5588b87f2acab96c62149534",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -12,6 +12,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Projects\DefectController;
 use App\Http\Controllers\Projects\ProjectMembershipController;
 use App\Http\Controllers\Projects\ProjectOwnershipController;
+use App\Http\Controllers\Projects\ProjectReportController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TestRunController;
 use App\Http\Controllers\Projects\TestRunReportController;
@@ -181,6 +182,15 @@ Route::middleware('auth')->group(function () {
         Route::get('projects/{project}/test-runs/{testRun}/report/export', [TestRunReportController::class, 'export'])
             ->scopeBindings()
             ->name('projects.test-runs.report.export');
+
+        // Project report: cross-run summary for one project. Reads gate on
+        // viewTestRuns; defect data additionally requires viewDefects.
+        Route::get('projects/{project}/report', [ProjectReportController::class, 'show'])
+            ->name('projects.report');
+
+        // CSV export of the project report: every run, not just the page.
+        Route::get('projects/{project}/report/export', [ProjectReportController::class, 'export'])
+            ->name('projects.report.export');
 
         // Defects: project-scoped reports, optionally traced to a result.
         Route::get('projects/{project}/defects', [DefectController::class, 'index'])
