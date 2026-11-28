@@ -78,6 +78,7 @@ Authorization behavior:
 - Test runs that freeze case title, steps, and severity at start time (`TR-#`), with start, complete, and abort.
 - One current result per frozen case (`passed`, `failed`, `blocked`, `skipped`, `not_run`), re-recordable while the run is open.
 - Project defects (`DEF-#`) optionally traced to a result, with severity and status transitions.
+- Private attachments on authored cases (images, PDF, text, up to 10 MB): upload and removal follow `manageTestCases`, downloads follow `viewTestCases`, and files are streamed from the private `local` disk, never a public URL. Deleting a case removes its files.
 - Per-run evidence sheet (`projects/{project}/test-runs/{run}/report`) showing the frozen steps, each case's result and notes, and the defects traced to it, with a CSV export of the same rows. It is read-only and follows `viewTestRuns`; defect data is omitted without `viewDefects`.
 - Project report (`projects/{project}/report`) summarising every run (case counts, pass rate) and open defects, paginated 15 runs per page, with a CSV export of all runs. Pass rate excludes `not_run` and unrecorded cases. It follows `viewTestRuns`; defect data is omitted without `viewDefects`.
 - Project-scoped permissions for every read and write; `SYSTEM_ADMIN` is read-only; all case, run, result, and defect changes are audited.
@@ -113,7 +114,7 @@ A local Haraka + Mailpit stack running under Podman Compose supports outbound em
 ## Known limitations
 
 - **Initial Super Admin provisioning is not implemented.** Automatic Super Admin provisioning through environment variables has been removed. `RoleSeeder` seeds only the `SUPER_ADMIN` role — not a user — and `SuperAdminSeeder` explicitly refuses to auto-provision accounts. No supported provisioning command currently exists; creating the first Super Admin account requires a controlled administrative setup procedure that has not yet been documented or implemented. Do not create accounts by manually inserting password hashes into the database.
-- Testing retention is enforced: deleting a project is refused while it holds any test suites, cases, runs, or defects, so project deletion cannot cascade testing history. Runs and defects are immutable by design: runs end as `completed` or `aborted`, defects as `resolved`, `closed`, or `wont_fix`, and neither has a delete path. Test-case attachments are not implemented.
+- Testing retention is enforced: deleting a project is refused while it holds any test suites, cases, runs, or defects, so project deletion cannot cascade testing history. Runs and defects are immutable by design: runs end as `completed` or `aborted`, defects as `resolved`, `closed`, or `wont_fix`, and neither has a delete path. Test-case attachments are private files stored on the `local` disk; their rows cascade with the case and their files are purged when the case is deleted.
 - The dashboard is implemented as a read-only personal summary: scoped KPI cards plus lists for visible projects, runs in progress, and open defects. Charts, an activity feed, and exports remain out of scope.
 - Production deployment is not automated in this repository.
 
@@ -233,7 +234,7 @@ This repository keeps agent-facing instructions in version control:
 
 Planned capabilities, in **no particular order**:
 
-1. Test-case attachments, reporting, and exports.
+1. First Super Admin provisioning and broader reporting.
 2. Production deployment and secrets management.
 
 The implementation order may change as development progresses.

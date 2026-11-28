@@ -215,6 +215,68 @@
                                         @endif
                                     </div>
 
+                                    @if ($case->attachments->isNotEmpty() || $canManage)
+                                        <div class="border-t border-slate-200 px-5 py-4 dark:border-slate-800">
+                                            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Attachments</h4>
+
+                                            @if ($case->attachments->isEmpty())
+                                                <p class="mt-2 text-sm text-slate-400 dark:text-slate-500">No files attached.</p>
+                                            @else
+                                                <ul class="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+                                                    @foreach ($case->attachments as $attachment)
+                                                        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                                                            <div class="min-w-0">
+                                                                <a
+                                                                    href="{{ route('projects.test-cases.attachments.download', [$project, $case, $attachment]) }}"
+                                                                    class="block truncate text-sm font-medium text-indigo-600 hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400"
+                                                                >
+                                                                    {{ $attachment->original_name }}
+                                                                </a>
+                                                                <p class="text-xs text-slate-400 dark:text-slate-500">
+                                                                    {{ $attachment->displaySize() }}
+                                                                    @if ($attachment->uploader)
+                                                                        · {{ $attachment->uploader->name }}
+                                                                    @endif
+                                                                    · <x-local-time :at="$attachment->created_at" />
+                                                                </p>
+                                                            </div>
+
+                                                            @if ($canManage)
+                                                                <form method="POST" action="{{ route('projects.test-cases.attachments.destroy', [$project, $case, $attachment]) }}">
+                                                                    @csrf
+                                                                    @method('DELETE')
+                                                                    <button type="submit" class="rounded-lg text-xs font-medium text-red-600 hover:text-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-400">Remove</button>
+                                                                </form>
+                                                            @endif
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+
+                                            @if ($canManage)
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('projects.test-cases.attachments.store', [$project, $case]) }}"
+                                                    enctype="multipart/form-data"
+                                                    class="mt-3 flex flex-wrap items-center gap-2"
+                                                >
+                                                    @csrf
+                                                    <input
+                                                        type="file"
+                                                        name="file"
+                                                        required
+                                                        accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv"
+                                                        class="block w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:file:bg-white dark:file:text-slate-900"
+                                                    >
+                                                    <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200">Upload</button>
+                                                </form>
+                                                @error('file')
+                                                    <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                                @enderror
+                                            @endif
+                                        </div>
+                                    @endif
+
                                     @if ($canManage)
                                         <div class="flex flex-wrap items-center gap-4 border-t border-slate-200 px-5 py-3 dark:border-slate-800">
                                             <details class="group w-full">

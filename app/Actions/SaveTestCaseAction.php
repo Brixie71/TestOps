@@ -22,6 +22,7 @@ class SaveTestCaseAction
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly ManageTestCaseAttachmentAction $attachments,
     ) {}
 
     /**
@@ -100,6 +101,10 @@ class SaveTestCaseAction
 
     public function delete(User $actor, TestCase $case): void
     {
+        // Capture the stored paths before the rows cascade away, then remove
+        // the files only after the deletion commits.
+        $attachmentPaths = $case->attachments()->pluck('path')->all();
+
         DB::transaction(function () use ($actor, $case): void {
             // A case referenced by a run is part of recorded history: the
             // run's frozen snapshot must keep pointing at a real case.
@@ -121,6 +126,8 @@ class SaveTestCaseAction
                 null,
             );
         });
+
+        $this->attachments->deleteStoredFiles($attachmentPaths);
     }
 
     /**

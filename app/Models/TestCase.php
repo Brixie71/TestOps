@@ -99,6 +99,14 @@ class TestCase extends Model
     }
 
     /**
+     * Get the files attached to the case, newest first.
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TestCaseAttachment::class)->latest();
+    }
+
+    /**
      * Per-project display key (for example TC-4).
      */
     public function displayKey(): string

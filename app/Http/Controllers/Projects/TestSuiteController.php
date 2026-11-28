@@ -33,7 +33,7 @@ class TestSuiteController extends Controller
         $cases = $selectedSuite === null
             ? new Collection
             : $selectedSuite->testCases()
-                ->with(['steps', 'author'])
+                ->with(['steps', 'author', 'attachments.uploader'])
                 ->orderBy('sequence')
                 ->get();
 

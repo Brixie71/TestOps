@@ -13,6 +13,7 @@ use App\Http\Controllers\Projects\DefectController;
 use App\Http\Controllers\Projects\ProjectMembershipController;
 use App\Http\Controllers\Projects\ProjectOwnershipController;
 use App\Http\Controllers\Projects\ProjectReportController;
+use App\Http\Controllers\Projects\TestCaseAttachmentController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TestRunController;
 use App\Http\Controllers\Projects\TestRunReportController;
@@ -147,6 +148,19 @@ Route::middleware('auth')->group(function () {
         Route::delete('projects/{project}/test-cases/{testCase}', [TestCaseController::class, 'destroy'])
             ->scopeBindings()
             ->name('projects.test-cases.destroy');
+
+        // Attachments: private files on an authored case. Uploads and removals
+        // are manageTestCases; downloads are viewTestCases. The {attachment}
+        // binding resolves through the case, so cross-case ids are a 404.
+        Route::post('projects/{project}/test-cases/{testCase}/attachments', [TestCaseAttachmentController::class, 'store'])
+            ->scopeBindings()
+            ->name('projects.test-cases.attachments.store');
+        Route::get('projects/{project}/test-cases/{testCase}/attachments/{attachment}', [TestCaseAttachmentController::class, 'download'])
+            ->scopeBindings()
+            ->name('projects.test-cases.attachments.download');
+        Route::delete('projects/{project}/test-cases/{testCase}/attachments/{attachment}', [TestCaseAttachmentController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('projects.test-cases.attachments.destroy');
 
         // Test runs: start over selected cases, view the frozen snapshots,
         // and complete or abort. Reads gate on viewTestRuns; mutations on

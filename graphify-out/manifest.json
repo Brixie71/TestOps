@@ -1177,9 +1177,9 @@
     "semantic_hash": "3c6ce2e6d16444282b24a9aa63885563"
   },
   "routes/web.php": {
-    "mtime": 1795839676.845645,
-    "seen": 1795839862.6250358,
-    "ast_hash": "b412fc46ea784cad6e1c390ea26d0775",
+    "mtime": 1795861291.3173604,
+    "seen": 1795861415.0996065,
+    "ast_hash": "9969db4713edeefe52674d7721aea923",
     "semantic_hash": ""
   },
   "tests/Feature/Actions/AddProjectMemberActionTest.php": {
@@ -1867,9 +1867,9 @@
     "semantic_hash": ""
   },
   ".ai/rules/app.md": {
-    "mtime": 1795839817.422332,
-    "seen": 1795839862.6250358,
-    "ast_hash": "7ee9d5cd3c43205804de74bf988452a0",
+    "mtime": 1795861337.7597175,
+    "seen": 1795861415.0996065,
+    "ast_hash": "a9de4b2fd337c3f838d6f4601767ec3f",
     "semantic_hash": ""
   },
   ".ai/rules/composer-json.md": {
@@ -2125,9 +2125,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795839817.4204092,
-    "seen": 1795839862.6250358,
-    "ast_hash": "3ad164ed6ac42c8085e38504fa9cac10",
+    "mtime": 1795861321.1070004,
+    "seen": 1795861415.0996065,
+    "ast_hash": "70689c19ff1978a7b85431e427bd2765",
     "semantic_hash": ""
   },
   "docs/oauth-service-authorization.md": {
@@ -2749,9 +2749,9 @@
     "semantic_hash": ""
   },
   "app/Actions/SaveTestCaseAction.php": {
-    "mtime": 1795619223.3203292,
-    "seen": 1795619712.989946,
-    "ast_hash": "b5404b93b06a909a7be9f0c3e47c59be",
+    "mtime": 1795861039.310413,
+    "seen": 1795861415.0986066,
+    "ast_hash": "03ad81a642a791ce5dfcb652d91eacbb",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Projects/TestCaseController.php": {
@@ -2761,15 +2761,15 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Projects/TestSuiteController.php": {
-    "mtime": 1795499217.1509216,
-    "seen": 1795615516.2130182,
-    "ast_hash": "c0cbbcfed1bc6e82e4e98b10a0f2b29d",
+    "mtime": 1795861166.1333754,
+    "seen": 1795861415.0986066,
+    "ast_hash": "6a7aac58875229a7961ce9c000ecb845",
     "semantic_hash": ""
   },
   "app/Models/TestCase.php": {
-    "mtime": 1795499096.3660579,
-    "seen": 1795615516.2130182,
-    "ast_hash": "debfcf3baf3aeaa87bf476f76541bf74",
+    "mtime": 1795861022.6618319,
+    "seen": 1795861415.0986066,
+    "ast_hash": "fdd60c247d26ff082c1917035a82a5a8",
     "semantic_hash": ""
   },
   "app/Models/TestCaseStep.php": {
@@ -2815,9 +2815,9 @@
     "semantic_hash": ""
   },
   "resources/views/projects/testing/index.blade.php": {
-    "mtime": 1795621107.8136814,
-    "seen": 1795621418.6965818,
-    "ast_hash": "19d738ff42c6aa97ff6dab8db72ef183",
+    "mtime": 1795861279.4289143,
+    "seen": 1795861415.0996065,
+    "ast_hash": "13b661f12d57b0b61daf42d45b11aba1",
     "semantic_hash": ""
   },
   "tests/Feature/Projects/ProjectTestingHttpTest.php": {
@@ -3097,9 +3097,51 @@
     "semantic_hash": ""
   },
   ".scratch/project-report/spec.md": {
-    "mtime": 1795839486.4536366,
-    "seen": 1795839862.6250358,
-    "ast_hash": "fd09f89c5588b87f2acab96c62149534",
+    "mtime": 1795839874.847958,
+    "seen": 1795861415.0996065,
+    "ast_hash": "497e2f9b4d6cdbbe9fc2e9ad237b7f05",
+    "semantic_hash": ""
+  },
+  "app/Actions/ManageTestCaseAttachmentAction.php": {
+    "mtime": 1795861031.0496807,
+    "seen": 1795861415.0986066,
+    "ast_hash": "446e902fefc1a4c987824a985adf270d",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Projects/TestCaseAttachmentController.php": {
+    "mtime": 1795861046.1570344,
+    "seen": 1795861415.0986066,
+    "ast_hash": "559b014c8a6dbea2c6075f7b5c4d90de",
+    "semantic_hash": ""
+  },
+  "app/Models/TestCaseAttachment.php": {
+    "mtime": 1795861022.662811,
+    "seen": 1795861415.0986066,
+    "ast_hash": "8c3e37e86f4a1845a38480e13e597205",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_28_101609_create_test_case_attachments_table.php": {
+    "mtime": 1795860986.096132,
+    "seen": 1795861415.0996065,
+    "ast_hash": "1afc4984897cb62d10e7a548c6d9b6b1",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Projects/TestCaseAttachmentHttpTest.php": {
+    "mtime": 1795861188.9233778,
+    "seen": 1795861415.0996065,
+    "ast_hash": "9be6316ee875b9bb2c236b4827ce4ff2",
+    "semantic_hash": ""
+  },
+  ".scratch/project-report/progress.md": {
+    "mtime": 1795839874.845024,
+    "seen": 1795861415.0996065,
+    "ast_hash": "7e7fc8fd9ba758ed987de4ec68678c99",
+    "semantic_hash": ""
+  },
+  ".scratch/test-case-attachments/spec.md": {
+    "mtime": 1795861341.7535505,
+    "seen": 1795861415.0996065,
+    "ast_hash": "6043e3cbab221fb6db099903623af8fa",
     "semantic_hash": ""
   },
   "package-lock.json": {
