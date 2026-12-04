@@ -47,7 +47,7 @@ class SuperAdminSeeder extends Seeder
             }
 
             $this->command?->warn(
-                'No SUPER_ADMIN account exists. Automatic provisioning is disabled.'
+                'No SUPER_ADMIN account exists. Create the first one with `php artisan super-admin:provision`.'
             );
         });
     }

@@ -829,10 +829,10 @@
     "semantic_hash": "a652118b916dc885b2f03fda8f4b02ac"
   },
   "database/seeders/SuperAdminSeeder.php": {
-    "mtime": 1793768769.6133003,
-    "seen": 1794506694.504559,
-    "ast_hash": "67a1a0b6d7f28e7b00d0486327e33945",
-    "semantic_hash": "67a1a0b6d7f28e7b00d0486327e33945"
+    "mtime": 1796372274.9308202,
+    "seen": 1796372511.332105,
+    "ast_hash": "a197186f0e52c203c098ddc1442d9401",
+    "semantic_hash": ""
   },
   "database/seeders/SystemSettingPermissionSeeder.php": {
     "mtime": 1793860069.2029614,
@@ -919,8 +919,8 @@
     "semantic_hash": "3604d6aea0b1d6ee73d20328f6806bc9"
   },
   "resources/views/components/navbar.blade.php": {
-    "mtime": 1793686556.2765,
-    "seen": 1794506694.5065591,
+    "mtime": 1796057614.666894,
+    "seen": 1796372511.332105,
     "ast_hash": "a9281662fa2bf6c5423118b96ab59480",
     "semantic_hash": "a9281662fa2bf6c5423118b96ab59480"
   },
@@ -1009,8 +1009,8 @@
     "semantic_hash": ""
   },
   "resources/views/components/sidebar.blade.php": {
-    "mtime": 1795623435.826292,
-    "seen": 1795646468.9301069,
+    "mtime": 1796057614.668892,
+    "seen": 1796372511.3326356,
     "ast_hash": "ba56a97f98db0217f8325cb25b1b3d7a",
     "semantic_hash": ""
   },
@@ -1081,8 +1081,8 @@
     "semantic_hash": "66f0bf780b401f65a952f6b7655d4566"
   },
   "resources/views/layouts/app.blade.php": {
-    "mtime": 1794147478.1985872,
-    "seen": 1794506694.5095594,
+    "mtime": 1796057614.6718922,
+    "seen": 1796372511.3326952,
     "ast_hash": "5f42c6eac4847571c7722daf53fa3a72",
     "semantic_hash": "5f42c6eac4847571c7722daf53fa3a72"
   },
@@ -1861,15 +1861,15 @@
     "semantic_hash": ""
   },
   ".ai/guides/USER-MANAGEMENT-MODULE.md": {
-    "mtime": 1795494418.82988,
-    "seen": 1795494452.2294166,
-    "ast_hash": "ec564db512af8134845c1bcd16f70896",
+    "mtime": 1796372406.5545597,
+    "seen": 1796372511.3326952,
+    "ast_hash": "66baca827224eb6682db0584a77b0d95",
     "semantic_hash": ""
   },
   ".ai/rules/app.md": {
-    "mtime": 1795861337.7597175,
-    "seen": 1795861415.0996065,
-    "ast_hash": "a9de4b2fd337c3f838d6f4601767ec3f",
+    "mtime": 1796372396.395564,
+    "seen": 1796372511.3326952,
+    "ast_hash": "736ef7ccf2a3535042f8e364f121b4b3",
     "semantic_hash": ""
   },
   ".ai/rules/composer-json.md": {
@@ -2125,9 +2125,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795861321.1070004,
-    "seen": 1795861415.0996065,
-    "ast_hash": "70689c19ff1978a7b85431e427bd2765",
+    "mtime": 1796372391.3461363,
+    "seen": 1796372511.3326952,
+    "ast_hash": "197594609c4b6020e53d3a721a840c72",
     "semantic_hash": ""
   },
   "docs/oauth-service-authorization.md": {
@@ -3142,6 +3142,24 @@
     "mtime": 1795861341.7535505,
     "seen": 1795861415.0996065,
     "ast_hash": "6043e3cbab221fb6db099903623af8fa",
+    "semantic_hash": ""
+  },
+  "app/Actions/ProvisionSuperAdminAction.php": {
+    "mtime": 1796372252.3107057,
+    "seen": 1796372511.3315136,
+    "ast_hash": "18bfbaffc08e22526419b1d06420f357",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/ProvisionSuperAdminCommand.php": {
+    "mtime": 1796372270.996626,
+    "seen": 1796372511.3320727,
+    "ast_hash": "8a5898099c7d60231baf2d0404d4030f",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Console/ProvisionSuperAdminCommandTest.php": {
+    "mtime": 1796372310.997308,
+    "seen": 1796372511.3326952,
+    "ast_hash": "ff8ca9b6755bc491aa95cc1bba53ae49",
     "semantic_hash": ""
   },
   "package-lock.json": {

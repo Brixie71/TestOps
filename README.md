@@ -42,6 +42,7 @@ The following has been implemented and verified in the codebase.
 - An authenticated application shell: landing page, navbar, sidebar, and theme toggle.
 - Self-service profile: name, contact number, job title, and department; password change; email-address change with verification and cancellation; notification preferences.
 - Account lifecycle: deactivation (soft delete), reactivation, permanent deletion with the acting administrator's password and a recorded reason, and bulk deactivation.
+- First Super Admin bootstrap: `php artisan super-admin:provision` creates the initial `SUPER_ADMIN` account (active, email verified) and refuses once any Super Admin exists or the email is taken. It prompts for name, email, and password; for automation, pass `--name`, `--email`, and pipe the password with `--password-stdin`. Further Super Admins are promoted through user management.
 
 ### Authorization foundation
 
@@ -113,7 +114,6 @@ A local Haraka + Mailpit stack running under Podman Compose supports outbound em
 
 ## Known limitations
 
-- **Initial Super Admin provisioning is not implemented.** Automatic Super Admin provisioning through environment variables has been removed. `RoleSeeder` seeds only the `SUPER_ADMIN` role — not a user — and `SuperAdminSeeder` explicitly refuses to auto-provision accounts. No supported provisioning command currently exists; creating the first Super Admin account requires a controlled administrative setup procedure that has not yet been documented or implemented. Do not create accounts by manually inserting password hashes into the database.
 - Testing retention is enforced: deleting a project is refused while it holds any test suites, cases, runs, or defects, so project deletion cannot cascade testing history. Runs and defects are immutable by design: runs end as `completed` or `aborted`, defects as `resolved`, `closed`, or `wont_fix`, and neither has a delete path. Test-case attachments are private files stored on the `local` disk; their rows cascade with the case and their files are purged when the case is deleted.
 - The dashboard is implemented as a read-only personal summary: scoped KPI cards plus lists for visible projects, runs in progress, and open defects. Charts, an activity feed, and exports remain out of scope.
 - Production deployment is not automated in this repository.
@@ -234,7 +234,7 @@ This repository keeps agent-facing instructions in version control:
 
 Planned capabilities, in **no particular order**:
 
-1. First Super Admin provisioning and broader reporting.
+1. Broader reporting and exports.
 2. Production deployment and secrets management.
 
 The implementation order may change as development progresses.
