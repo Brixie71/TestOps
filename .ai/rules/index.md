@@ -27,6 +27,7 @@ Consult these guides when working on the corresponding areas of the project.
 | Eloquent relationship quick reference | .ai/guides/ELOQUENT-RELATIONSHIPS-CHEATSHEET.md |
 | User management module — approved spec (load only for user-management tasks) | .ai/guides/USER-MANAGEMENT-MODULE.md |
 | Initial application setup finalization checklist | .ai/guides/INITIAL-SETUP-FINALIZATION.md |
+| Deployment (container image, Compose stack, CI, runbook) | docs/deployment.md |
 
 ### Reference Guide Instructions
 

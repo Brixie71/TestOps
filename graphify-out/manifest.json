@@ -1891,9 +1891,9 @@
     "semantic_hash": ""
   },
   ".ai/rules/index.md": {
-    "mtime": 1793998465.7504952,
-    "seen": 1794795146.8966777,
-    "ast_hash": "f2bc54d0b808784e19de706dc2430a1e",
+    "mtime": 1796373689.0562084,
+    "seen": 1796373709.2117834,
+    "ast_hash": "da4751616b503e50bff1454dd1ad123f",
     "semantic_hash": ""
   },
   ".ai/rules/migrations.md": {
@@ -2125,9 +2125,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796372391.3461363,
-    "seen": 1796372511.3326952,
-    "ast_hash": "197594609c4b6020e53d3a721a840c72",
+    "mtime": 1796373540.9966776,
+    "seen": 1796373709.2117834,
+    "ast_hash": "75fa576e23fa5befdec2d90ff97d548f",
     "semantic_hash": ""
   },
   "docs/oauth-service-authorization.md": {
@@ -3160,6 +3160,30 @@
     "mtime": 1796372310.997308,
     "seen": 1796372511.3326952,
     "ast_hash": "ff8ca9b6755bc491aa95cc1bba53ae49",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ci.yml": {
+    "mtime": 1796373503.0945034,
+    "seen": 1796373709.2107837,
+    "ast_hash": "db47fd575e901442ca591f976497d4e3",
+    "semantic_hash": ""
+  },
+  "docker-compose.yml": {
+    "mtime": 1796373425.9005618,
+    "seen": 1796373709.2107837,
+    "ast_hash": "0c31fe295d9cb713ec4b9ab90caacd35",
+    "semantic_hash": ""
+  },
+  "docker/entrypoint.sh": {
+    "mtime": 1796373419.1104991,
+    "seen": 1796373709.2107837,
+    "ast_hash": "f8430c0d9ee8aa62836b057ce5d49b3b",
+    "semantic_hash": ""
+  },
+  "docs/deployment.md": {
+    "mtime": 1796373699.064653,
+    "seen": 1796373709.2117834,
+    "ast_hash": "8ce1cf5b7163aa2f94c154a22f713003",
     "semantic_hash": ""
   },
   "package-lock.json": {

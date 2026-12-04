@@ -1,0 +1,63 @@
+x-app: &app
+  build:
+    context: .
+    target: runtime
+  image: testops:latest
+  restart: unless-stopped
+  env_file:
+    - .env
+  volumes:
+    - storage:/var/www/html/storage
+
+services:
+  app:
+    <<: *app
+    depends_on:
+      - db
+    ports:
+      - "${APP_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  worker:
+    <<: *app
+    user: www-data
+    environment:
+      SKIP_STARTUP_CACHE: "1"
+    depends_on:
+      - app
+      - db
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=90"]
+
+  scheduler:
+    <<: *app
+    user: www-data
+    environment:
+      SKIP_STARTUP_CACHE: "1"
+    depends_on:
+      - app
+      - db
+    command: ["php", "artisan", "schedule:work"]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-testops}
+      POSTGRES_USER: ${DB_USERNAME:-testops}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  storage:
+  db-data:

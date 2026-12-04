@@ -212,6 +212,10 @@ Verified commands, run from the repository root unless noted.
 
 TestOps ships local email testing infrastructure — Haraka for authenticated SMTP submission and Mailpit for message capture and inspection, orchestrated with Podman Compose. Setup, operations, and Laravel integration are documented in [`infrastructure/email/README.md`](infrastructure/email/README.md).
 
+## Deployment
+
+TestOps ships as a container image (`Dockerfile`) run with Podman Compose (`docker-compose.yml`): PHP 8.5 + Apache, a queue worker, a scheduler, and PostgreSQL 17 with named volumes for the database and storage. GitHub Actions (`.github/workflows/ci.yml`) runs the test suite and builds the image on every push and pull request. The full runbook — environment keys, first deployment, migrations, Super Admin provisioning, backups, and troubleshooting — is in [`docs/deployment.md`](docs/deployment.md).
+
 ## AI assistant instructions
 
 This repository keeps agent-facing instructions in version control:
@@ -235,7 +239,7 @@ This repository keeps agent-facing instructions in version control:
 Planned capabilities, in **no particular order**:
 
 1. Broader reporting and exports.
-2. Production deployment and secrets management.
+2. Deploying to the production host and configuring its secrets (the container image, Compose stack, CI workflow, and runbook are in place).
 
 The implementation order may change as development progresses.
 
