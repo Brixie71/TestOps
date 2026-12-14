@@ -13,6 +13,12 @@ return new class extends Migration
     private const CHECK_CONSTRAINT = 'projects_owner_assignment_check';
 
     /**
+     * RAISE() requires a single string literal, never an expression: older
+     * SQLite builds (Ubuntu CI) reject `'a' || 'b'` at CREATE TRIGGER time.
+     */
+    private const SQLITE_ERROR_MESSAGE = 'projects.owner_id and owner_assignment_type must both be NULL, or the owner requires a permanent or temporary assignment type';
+
+    /**
      * SQLite cannot add CHECK constraints through ALTER TABLE, so the
      * identical rule is enforced with before-insert/before-update triggers
      * created after the owner_id change() rebuild (a rebuild silently drops
@@ -83,8 +89,7 @@ return new class extends Migration
                     "(NEW.owner_id IS NOT NULL AND (NEW.owner_assignment_type IS NULL OR\n".
                     "CAST(NEW.owner_assignment_type AS TEXT) NOT IN ('permanent', 'temporary'))))\n".
                     "BEGIN\n".
-                    "SELECT RAISE(ABORT, 'projects.owner_id and owner_assignment_type must both be NULL,' ||\n".
-                    "' or the owner requires a permanent or temporary assignment type');\n".
+                    "SELECT RAISE(ABORT, '".self::SQLITE_ERROR_MESSAGE."');\n".
                     "END;\n"
                 );
             }

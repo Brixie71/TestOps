@@ -757,10 +757,10 @@
     "semantic_hash": "e4e5b8a3a7f50ae0ee2aa8456f93a766"
   },
   "database/migrations/2026_11_07_025438_alter_projects_table_for_ownership_foundation.php": {
-    "mtime": 1794020790.806856,
-    "seen": 1794506694.503648,
-    "ast_hash": "075f1783e5d8c1ef08f3a1d06d9b07f1",
-    "semantic_hash": "075f1783e5d8c1ef08f3a1d06d9b07f1"
+    "mtime": 1797231051.192898,
+    "seen": 1797231116.9498248,
+    "ast_hash": "bdb640b1d8cb16681a98c39dae03a06d",
+    "semantic_hash": ""
   },
   "database/migrations/2026_11_09_041659_create_email_verification_requests_table.php": {
     "mtime": 1794197875.051509,
@@ -1375,10 +1375,10 @@
     "semantic_hash": "d7d604ca8a218f3e45c1f9257c86d7f8"
   },
   "tests/Feature/Models/ProjectOwnershipTest.php": {
-    "mtime": 1794132635.9380696,
-    "seen": 1794506694.5155597,
-    "ast_hash": "45e7605adfdb3095ce517fc0cd951506",
-    "semantic_hash": "45e7605adfdb3095ce517fc0cd951506"
+    "mtime": 1797231053.6961856,
+    "seen": 1797231116.9498248,
+    "ast_hash": "a02c3305d32ed2b09ab71aee2afb5bbe",
+    "semantic_hash": ""
   },
   "tests/Feature/Models/ProjectRelationshipTest.php": {
     "mtime": 1793776704.359753,
@@ -2683,8 +2683,8 @@
     "semantic_hash": ""
   },
   "resources/views/mail/announcement/system.blade.php": {
-    "mtime": 1797229278.1821604,
-    "seen": 1797229391.2330775,
+    "mtime": 1797230834.7117786,
+    "seen": 1797231116.9498248,
     "ast_hash": "818e8bfd90415c8e989c8dbc8f1d3255",
     "semantic_hash": ""
   },

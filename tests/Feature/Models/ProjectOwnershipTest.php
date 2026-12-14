@@ -132,6 +132,31 @@ class ProjectOwnershipTest extends TestCase
         ]);
     }
 
+    public function test_sqlite_ownership_triggers_use_a_single_literal_error_message(): void
+    {
+        $triggers = DB::table('sqlite_master')
+            ->where('type', 'trigger')
+            ->whereIn('name', [
+                'projects_owner_assignment_insert_check',
+                'projects_owner_assignment_update_check',
+            ])
+            ->pluck('sql');
+
+        $this->assertCount(2, $triggers);
+
+        foreach ($triggers as $sql) {
+            $this->assertStringNotContainsString(
+                '||',
+                $sql,
+                'RAISE() only accepts a literal message; concatenation breaks older SQLite builds.',
+            );
+            $this->assertStringContainsString(
+                "RAISE(ABORT, 'projects.owner_id and owner_assignment_type must both be NULL, or the owner requires a permanent or temporary assignment type')",
+                $sql,
+            );
+        }
+    }
+
     public function test_owner_id_cannot_be_assigned_through_mass_assignment(): void
     {
         $assignee = User::factory()->create();
