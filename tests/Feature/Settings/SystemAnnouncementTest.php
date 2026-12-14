@@ -190,6 +190,39 @@ class SystemAnnouncementTest extends TestCase
             ->assertSee('Delivered');
     }
 
+    public function test_the_announcement_email_ships_html_and_plain_text_parts(): void
+    {
+        $mail = new SystemAnnouncementMailable('Release v2', 'The dashboard has been refreshed.');
+        $mail->build();
+
+        $this->assertSame('mail.announcement.system', $mail->view);
+        $this->assertSame('mail.announcement.system-text', $mail->textView);
+    }
+
+    public function test_the_html_part_renders_paragraphs_links_and_the_footer(): void
+    {
+        $html = (new SystemAnnouncementMailable(
+            'Scheduled maintenance',
+            "TestOps is read-only from 22:00 to 23:00.\nPlan accordingly.\n\nTrack progress at https://status.testops.site.",
+        ))->render();
+
+        $this->assertStringContainsString('Scheduled maintenance', $html);
+        $this->assertStringContainsString('TestOps is read-only from 22:00 to 23:00.<br>', $html);
+        $this->assertStringContainsString('Plan accordingly.', $html);
+        $this->assertStringContainsString('<a class="link" href="https://status.testops.site"', $html);
+        $this->assertStringContainsString(route('profile'), $html);
+        $this->assertStringContainsString('You are receiving this because system announcements are enabled', $html);
+        $this->assertStringContainsString('System&nbsp;announcement', $html);
+    }
+
+    public function test_the_html_part_escapes_administrator_markup(): void
+    {
+        $html = (new SystemAnnouncementMailable('Release', '<script>alert(1)</script>'))->render();
+
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+    }
+
     private function createSuperAdmin(): User
     {
         $role = Role::query()->firstOrCreate(

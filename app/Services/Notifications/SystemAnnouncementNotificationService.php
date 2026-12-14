@@ -25,6 +25,7 @@ class SystemAnnouncementNotificationService
     public function __construct(
         private readonly NotificationPreferenceChecker $preferenceChecker,
         private readonly NotificationDeliveryRecorder $recorder,
+        private readonly UserNotificationRecorder $inbox,
     ) {}
 
     /**
@@ -68,6 +69,8 @@ class SystemAnnouncementNotificationService
 
             return 'suppressed';
         }
+
+        $this->inbox->record($user, self::NOTIFICATION_TYPE, $subject, $body);
 
         try {
             Mail::to($recipient)->send(new SystemAnnouncementMailable($subject, $body));

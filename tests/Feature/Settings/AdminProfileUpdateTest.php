@@ -93,6 +93,34 @@ class AdminProfileUpdateTest extends TestCase
         $this->assertSame('Updated Name', $audit->after_values['name']);
     }
 
+    public function test_administrative_profile_edits_leave_pds_information_untouched(): void
+    {
+        $actor = $this->createSuperAdmin();
+        $target = User::factory()->create([
+            'name' => 'Target Name',
+            'surname' => 'Dela Cruz',
+            'first_name' => 'Juan',
+            'umid_id' => 'UMID-9',
+            'residential_city' => 'Makati',
+        ]);
+
+        $this->actingAs($actor)
+            ->patch(route('settings.users.profile.update', $target), [
+                'name' => 'Updated Name',
+            ])
+            ->assertRedirect(route('settings.users.show', $target))
+            ->assertSessionHasNoErrors();
+
+        $target->refresh();
+
+        $this->assertSame('Updated Name', $target->name);
+        // The four-field administrative form must never null the PDS columns.
+        $this->assertSame('Dela Cruz', $target->surname);
+        $this->assertSame('Juan', $target->first_name);
+        $this->assertSame('UMID-9', $target->umid_id);
+        $this->assertSame('Makati', $target->residential_city);
+    }
+
     public function test_a_permitted_system_admin_can_edit_an_ordinary_account(): void
     {
         $actor = $this->createSystemAdmin(withProfilePermission: true);

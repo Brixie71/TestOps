@@ -87,6 +87,11 @@ class User extends Authenticatable
         return $this->hasMany(NotificationDelivery::class);
     }
 
+    public function userNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
+    }
+
     public function notificationPreference(): HasOne
     {
         return $this->hasOne(UserNotificationPreference::class);
@@ -100,5 +105,21 @@ class User extends Authenticatable
     public function verificationRequests(): HasMany
     {
         return $this->hasMany(EmailVerificationRequest::class);
+    }
+
+    /**
+     * Versioned URL for the uploaded profile picture, or null when the
+     * account has none and the UI must fall back to its initials.
+     */
+    public function avatarUrl(): ?string
+    {
+        if ($this->avatar_path === null || $this->avatar_path === '') {
+            return null;
+        }
+
+        return route('users.avatar', [
+            'user' => $this->getKey(),
+            'v' => substr(md5($this->avatar_path), 0, 8),
+        ]);
     }
 }

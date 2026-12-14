@@ -32,6 +32,7 @@ class ProjectActivityNotificationService
         private readonly ProjectActivityMessageFactory $messages,
         private readonly NotificationPreferenceChecker $preferenceChecker,
         private readonly NotificationDeliveryRecorder $recorder,
+        private readonly UserNotificationRecorder $inbox,
     ) {}
 
     public function memberAdded(Project $project, User $actor, User $member, Role $role): void
@@ -126,6 +127,15 @@ class ProjectActivityNotificationService
 
             return;
         }
+
+        $this->inbox->record(
+            $recipient,
+            self::NOTIFICATION_TYPE,
+            'Project activity: '.$mailable->projectName,
+            $mailable->activitySummary,
+            $mailable->projectUrl,
+            $context,
+        );
 
         try {
             Mail::to($email)->send($mailable);

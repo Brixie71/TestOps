@@ -36,6 +36,7 @@ class AccountSecurityNotificationService
 
     public function __construct(
         private readonly NotificationDeliveryRecorder $recorder,
+        private readonly UserNotificationRecorder $inbox,
     ) {}
 
     /**
@@ -47,6 +48,8 @@ class AccountSecurityNotificationService
             $user,
             new AccountDeactivatedMailable(accountEmail: (string) $user->email),
             self::NOTIFICATION_TYPE_ACCOUNT_DEACTIVATED,
+            'Your account was deactivated',
+            'Your TestOps account has been deactivated. Contact an administrator if you did not expect this.',
         );
     }
 
@@ -59,6 +62,8 @@ class AccountSecurityNotificationService
             $user,
             new AccountReactivatedMailable(accountEmail: (string) $user->email),
             self::NOTIFICATION_TYPE_ACCOUNT_REACTIVATED,
+            'Your account was reactivated',
+            'Your TestOps account has been restored. You can sign in again.',
         );
     }
 
@@ -78,6 +83,12 @@ class AccountSecurityNotificationService
                 newRoleName: $newRoleName,
             ),
             self::NOTIFICATION_TYPE_SYSTEM_ROLE_CHANGED,
+            'Your system role changed',
+            sprintf(
+                'Your system role changed from %s to %s.',
+                $previousRoleName ?? 'no role',
+                $newRoleName ?? 'no role',
+            ),
         );
     }
 
@@ -90,15 +101,19 @@ class AccountSecurityNotificationService
             $user,
             new PasswordChangedMailable(accountEmail: (string) $user->email),
             self::NOTIFICATION_TYPE_PASSWORD_CHANGED,
+            'Your password was changed',
+            'Your TestOps password was changed. If this was not you, contact an administrator immediately.',
         );
     }
 
     /**
      * Send one security notification and record its immutable outcome.
      */
-    private function send(User $user, Mailable $mailable, string $notificationType): ?NotificationDelivery
+    private function send(User $user, Mailable $mailable, string $notificationType, string $title, string $body): ?NotificationDelivery
     {
         $recipient = (string) $user->email;
+
+        $this->inbox->record($user, $notificationType, $title, $body);
 
         try {
             Mail::to($recipient)->send($mailable);

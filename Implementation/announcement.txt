@@ -1,0 +1,16 @@
+Scheduled maintenance on 20 December
+
+TestOps will be unavailable on 20 December from 22:00 to 23:30
+(Asia/Manila) while we upgrade the database. Runs started before the
+window will resume automatically. Track progress at
+https://status.testops.site
+
+---
+
+You are receiving this because system announcements are enabled for
+your TestOps account.
+
+Turn them off or back on from your profile:
+https://app.testops.site/settings/notifications
+
+© 2026 TestOps · https://app.testops.site

@@ -144,6 +144,7 @@ class UserDirectoryController extends Controller
             'systemRoles' => $systemRoles,
             'departments' => $departments,
             'canManageAll' => $this->permissionChecker->isSuperAdmin($request->user()),
+            'canCreateUsers' => $this->permissionChecker->allows($request->user(), 'users.create'),
             'canManageInvitations' => $this->permissionChecker->allows($request->user(), 'users.invitations.manage'),
             'canAssignRoles' => $this->permissionChecker->allows($request->user(), 'users.roles.assign'),
         ]);

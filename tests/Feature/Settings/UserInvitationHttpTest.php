@@ -109,6 +109,39 @@ class UserInvitationHttpTest extends TestCase
         $this->assertStringNotContainsString('data-dialog-target="dialog-cancel-invitation"', $response->getContent());
     }
 
+    public function test_the_directory_shows_the_add_user_control_with_the_create_permission(): void
+    {
+        $admin = $this->createUserWithRole('SUPER_ADMIN', 'system');
+        $this->grant($admin, 'users.create');
+
+        $response = $this->actingAs($admin)
+            ->get(route('settings.users'))
+            ->assertOk();
+
+        $content = $response->getContent();
+
+        $this->assertStringContainsString('data-dialog-target="dialog-create-user"', $content);
+        $this->assertStringContainsString(route('settings.users.invitations.store'), $content);
+        $this->assertStringContainsString('Direct account setup', $content);
+    }
+
+    public function test_the_directory_hides_the_add_user_control_without_the_create_permission(): void
+    {
+        // The directory route requires `users.deactivate`; account creation
+        // additionally requires `users.create`.
+        $viewer = $this->createUserWithRole('SYSTEM_ADMIN', 'system');
+        $this->grant($viewer, 'users.deactivate');
+
+        $response = $this->actingAs($viewer)
+            ->get(route('settings.users'))
+            ->assertOk();
+
+        $content = $response->getContent();
+
+        $this->assertStringNotContainsString('data-dialog-target="dialog-create-user"', $content);
+        $this->assertStringNotContainsString('id="dialog-create-user"', $content);
+    }
+
     // ------------------------------------------------------------------
     // Issuing
     // ------------------------------------------------------------------

@@ -214,6 +214,129 @@ class ProjectReadHttpTest extends TestCase
             ->assertDontSee($other->name);
     }
 
+    public function test_projects_directory_sorts_project_names_ascending_and_descending(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        Project::factory()->create(['name' => 'Bravo Project']);
+        Project::factory()->create(['name' => 'Alpha Project']);
+        Project::factory()->create(['name' => 'Charlie Project']);
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['sort' => 'name', 'direction' => 'asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Alpha Project', 'Bravo Project', 'Charlie Project']);
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['sort' => 'name', 'direction' => 'desc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Charlie Project', 'Bravo Project', 'Alpha Project']);
+    }
+
+    public function test_projects_directory_sorts_by_administrator_name(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        $zuluOwner = User::factory()->create(['name' => 'Zulu Owner']);
+        $alphaOwner = User::factory()->create(['name' => 'Alpha Owner']);
+
+        Project::factory()->create(['name' => 'Owned By Zulu', 'owner_id' => $zuluOwner->id]);
+        Project::factory()->create(['name' => 'Owned By Alpha', 'owner_id' => $alphaOwner->id]);
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['sort' => 'owner', 'direction' => 'asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Owned By Alpha', 'Owned By Zulu']);
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['sort' => 'owner', 'direction' => 'desc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Owned By Zulu', 'Owned By Alpha']);
+    }
+
+    public function test_projects_directory_returns_to_the_default_order_when_a_column_selects_default(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        $zuluOwner = User::factory()->create(['name' => 'Zulu Owner']);
+        $alphaOwner = User::factory()->create(['name' => 'Alpha Owner']);
+
+        Project::factory()->create(['name' => 'Alpha Project', 'owner_id' => $zuluOwner->id]);
+        Project::factory()->create(['name' => 'Zulu Project', 'owner_id' => $alphaOwner->id]);
+
+        // Choosing "Default" submits the column without a direction.
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['sort' => 'owner']))
+            ->assertOk()
+            ->assertSeeInOrder(['Alpha Project', 'Zulu Project'])
+            ->assertSee('Default')
+            ->assertSee('Ascending')
+            ->assertSee('Descending');
+
+        // An unknown direction also falls back to the default order.
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['sort' => 'owner', 'direction' => 'sideways']))
+            ->assertOk()
+            ->assertSeeInOrder(['Alpha Project', 'Zulu Project']);
+    }
+
+    public function test_projects_directory_filters_by_an_existing_status(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        $active = Project::factory()->create(['name' => 'Active Project', 'status' => 'active']);
+        $archived = Project::factory()->create(['name' => 'Archived Project', 'status' => 'archived']);
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['status' => 'archived']))
+            ->assertOk()
+            ->assertSee($archived->name)
+            ->assertDontSee($active->name)
+            // The filter only offers statuses that exist in the visible scope.
+            ->assertSee('value="archived"', false)
+            ->assertDontSee('value="deleted"', false);
+    }
+
+    public function test_projects_directory_ignores_a_status_that_does_not_exist(): void
+    {
+        $actor = $this->createSuperAdmin();
+        $project = Project::factory()->create(['name' => 'Visible Project']);
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['status' => 'deleted']))
+            ->assertOk()
+            ->assertSee($project->name);
+    }
+
+    public function test_projects_directory_paginates_with_the_requested_page_size(): void
+    {
+        $actor = $this->createSuperAdmin();
+
+        for ($number = 1; $number <= 25; $number++) {
+            Project::factory()->create(['name' => sprintf('Project %02d', $number)]);
+        }
+
+        $this->actingAs($actor)
+            ->get(route('projects.index'))
+            ->assertOk()
+            ->assertSee('Project 01')
+            ->assertSee('Project 20')
+            ->assertDontSee('Project 21');
+
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['per_page' => 40]))
+            ->assertOk()
+            ->assertSee('Project 21')
+            ->assertSee('Project 25');
+
+        // A size outside the offered options falls back to the 20-row default.
+        $this->actingAs($actor)
+            ->get(route('projects.index', ['per_page' => 999]))
+            ->assertOk()
+            ->assertSee('Project 20')
+            ->assertDontSee('Project 21');
+    }
+
     // ------------------------------------------------------------------
     // Project details (projects.show)
     // ------------------------------------------------------------------

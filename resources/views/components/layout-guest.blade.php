@@ -9,6 +9,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'TestOps' }}</title>
 
+    {{-- Apply the saved theme, accent and text sizes before first paint --}}
+    <script>
+        (function () {
+            var theme;
+            try {
+                theme = localStorage.getItem('testops-theme');
+            } catch (error) {}
+
+            if (!theme && window.matchMedia) {
+                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+
+            try {
+                var accent = localStorage.getItem('testops-accent');
+
+                if (accent) {
+                    document.documentElement.setAttribute('data-accent', accent);
+                }
+            } catch (error) {}
+
+            try {
+                var sizes = JSON.parse(localStorage.getItem('testops-text-size') || '{}');
+                var sizeMap = {
+                    all: '--ui-scale',
+                    button: '--btn-scale',
+                    input: '--input-scale',
+                    table: '--table-scale'
+                };
+
+                Object.keys(sizeMap).forEach(function (key) {
+                    var value = Number(sizes[key]);
+
+                    if (isFinite(value) && value >= 50) {
+                        document.documentElement.style.setProperty(sizeMap[key], Math.min(value, 200) / 100);
+                    }
+                });
+            } catch (error) {}
+        })();
+    </script>
+
     {!! Vite::fonts(null) !!}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

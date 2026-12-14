@@ -15,12 +15,6 @@
             </p>
         </header>
 
-        @if (session('status'))
-            <div role="status" class="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
-                {{ session('status') }}
-            </div>
-        @endif
-
         @if ($errors->any())
             <div role="alert" class="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
                 <ul class="list-inside list-disc space-y-1">
@@ -105,52 +99,83 @@
             </div>
 
             @if ($permissions->isNotEmpty())
-                <div class="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
-                    <table class="w-full min-w-[820px] text-left text-sm">
-                        <caption class="sr-only">Registered permissions and the roles that grant them</caption>
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
-                            <tr>
-                                <th scope="col" class="px-4 py-3">Permission</th>
-                                <th scope="col" class="px-4 py-3">Description</th>
-                                <th scope="col" class="px-4 py-3">Granted by</th>
-                                <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                            @foreach ($permissions as $permission)
-                                <tr class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                                    <td class="px-4 py-4">
-                                        <span class="text-slate-700 dark:text-slate-300">{{ $permission->name }}</span>
-                                        <span class="block font-mono text-xs text-slate-400 dark:text-slate-500">{{ $permission->code }}</span>
-                                    </td>
-                                    <td class="px-4 py-4 max-w-[320px] text-slate-600 dark:text-slate-400">
-                                        {{ $permission->description ?: '—' }}
-                                    </td>
-                                    <td class="px-4 py-4">
-                                        @if ($permission->roles->isEmpty())
-                                            <span class="text-xs text-slate-400 dark:text-slate-500">No roles</span>
-                                        @else
-                                            <div class="flex max-w-[360px] flex-wrap gap-1.5">
-                                                @foreach ($permission->roles as $role)
-                                                    <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                                        {{ $role->code }}
-                                                    </span>
-                                                @endforeach
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td class="px-4 py-4 text-right">
-                                        <a
-                                            href="{{ route('settings.permissions', ['edit' => $permission->getKey()]) }}"
-                                            class="text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
-                                        >
-                                            Edit
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                @php
+                    // Group by the code prefix so each permission family gets its
+                    // own section instead of one long alphabetical table.
+                    $permissionGroups = $permissions
+                        ->groupBy(fn ($permission) => Str::before($permission->code, '.'))
+                        ->sortKeys();
+
+                    $permissionGroupLabels = [
+                        'audit' => 'Audit logs',
+                        'notifications' => 'Notifications',
+                        'projects' => 'Projects',
+                        'settings' => 'Settings',
+                        'users' => 'Users',
+                    ];
+                @endphp
+
+                <div class="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                    @foreach ($permissionGroups as $prefix => $group)
+                        <section aria-labelledby="permission-group-{{ $prefix }}">
+                            <div class="flex items-center justify-between gap-2 bg-slate-50 px-4 py-2.5 dark:bg-slate-950/60">
+                                <h3 id="permission-group-{{ $prefix }}" class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                    {{ $permissionGroupLabels[$prefix] ?? Str::headline($prefix) }}
+                                </h3>
+                                <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                                    {{ $group->count() }} {{ Str::plural('permission', $group->count()) }}
+                                </span>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full min-w-[820px] text-left text-sm">
+                                    <caption class="sr-only">Registered permissions and the roles that grant them</caption>
+                                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3">Permission</th>
+                                            <th scope="col" class="px-4 py-3">Description</th>
+                                            <th scope="col" class="px-4 py-3">Granted by</th>
+                                            <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                        @foreach ($group as $permission)
+                                            <tr class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                                                <td class="px-4 py-4">
+                                                    <span class="text-slate-700 dark:text-slate-300">{{ $permission->name }}</span>
+                                                    <span class="block font-mono text-xs text-slate-400 dark:text-slate-500">{{ $permission->code }}</span>
+                                                </td>
+                                                <td class="px-4 py-4 max-w-[320px] text-slate-600 dark:text-slate-400">
+                                                    {{ $permission->description ?: '—' }}
+                                                </td>
+                                                <td class="px-4 py-4">
+                                                    @if ($permission->roles->isEmpty())
+                                                        <span class="text-xs text-slate-400 dark:text-slate-500">No roles</span>
+                                                    @else
+                                                        <div class="flex max-w-[360px] flex-wrap gap-1.5">
+                                                            @foreach ($permission->roles as $role)
+                                                                <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                                    {{ $role->code }}
+                                                                </span>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                </td>
+                                                <td class="px-4 py-4 text-right">
+                                                    <a
+                                                        href="{{ route('settings.permissions', ['edit' => $permission->getKey()]) }}"
+                                                        class="text-xs font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                                                    >
+                                                        Edit
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    @endforeach
                 </div>
             @else
                 <div class="border-t border-slate-200 px-5 py-14 text-center dark:border-slate-800">

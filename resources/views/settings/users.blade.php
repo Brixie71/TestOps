@@ -33,13 +33,28 @@
     @endphp
 
     <section aria-labelledby="users-heading" class="space-y-6">
-        <header>
-            <h2 id="users-heading" class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-                Users
-            </h2>
-            <p class="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                View and search TestOps user accounts and their assigned system roles.
-            </p>
+        <header class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h2 id="users-heading" class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
+                    Users
+                </h2>
+                <p class="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                    View and search TestOps user accounts and their assigned system roles.
+                </p>
+            </div>
+
+            @if ($canCreateUsers)
+                <button
+                    type="button"
+                    data-dialog-target="dialog-create-user"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                    Add user
+                </button>
+            @endif
         </header>
 
         @if (session('bulk_results') !== null)
@@ -212,9 +227,17 @@
                                     </td>
                                     <td class="px-4 py-4">
                                         <div class="flex items-center gap-3">
-                                            <span aria-hidden="true" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-indigo-600 text-xs font-semibold text-white">
-                                                {{ $initial }}
-                                            </span>
+                                            @if ($avatarUrl = $user->avatarUrl())
+                                                <img
+                                                    src="{{ $avatarUrl }}"
+                                                    alt=""
+                                                    class="h-8 w-8 shrink-0 rounded-md object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                                                >
+                                            @else
+                                                <span aria-hidden="true" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-indigo-600 text-xs font-semibold text-white">
+                                                    {{ $initial }}
+                                                </span>
+                                            @endif
                                             <span class="font-medium text-slate-900 dark:text-slate-100">
                                                 <a
                                                     href="{{ route('settings.users.show', $user->id) }}"
@@ -537,6 +560,92 @@
             </div>
         </form>
     </x-dialog>
+
+    {{-- Account creation dialog: issues an invitation link or a direct
+         account-setup link. The action behind the route owns authorization,
+         the transaction, and the email delivery. --}}
+    @if ($canCreateUsers)
+        <x-dialog
+            id="dialog-create-user"
+            context="create-user"
+            title="Add user"
+            description="Create an account and email the recipient a secure link to set their password."
+        >
+        <form method="POST" action="{{ route('settings.users.invitations.store') }}" class="space-y-4">
+            @csrf
+            <input type="hidden" name="dialog" value="create-user">
+
+            @if ($errors->any() && old('dialog') === 'create-user')
+                <div role="alert" class="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+                    <ul class="list-inside list-disc space-y-1">
+                        @foreach ($errors->all() as $error) <li>{{ $error }}</li> @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div>
+                <label for="create-user-name" class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Full name
+                </label>
+                <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Optional. The recipient can add it later.</p>
+                <input
+                    id="create-user-name"
+                    type="text"
+                    name="name"
+                    value="{{ old('name') }}"
+                    maxlength="255"
+                    autocomplete="off"
+                    class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                @error('name')
+                    <p class="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="create-user-email" class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Email <span class="text-red-500" aria-hidden="true">*</span>
+                </label>
+                <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">The account link is sent here and reserves the address.</p>
+                <input
+                    id="create-user-email"
+                    type="email"
+                    name="email"
+                    value="{{ old('email') }}"
+                    maxlength="255"
+                    required
+                    autocomplete="off"
+                    class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                @error('email')
+                    <p class="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="create-user-method" class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Setup method
+                </label>
+                <x-settings.filter-select name="method" label="Account setup method" class="mt-1.5 w-full">
+                    <option value="{{ \App\Models\UserInvitation::METHOD_INVITATION_LINK }}" @selected(old('method', \App\Models\UserInvitation::METHOD_INVITATION_LINK) === \App\Models\UserInvitation::METHOD_INVITATION_LINK)>
+                        Invitation link
+                    </option>
+                    <option value="{{ \App\Models\UserInvitation::METHOD_DIRECT_ACCOUNT_SETUP }}" @selected(old('method') === \App\Models\UserInvitation::METHOD_DIRECT_ACCOUNT_SETUP)>
+                        Direct account setup
+                    </option>
+                </x-settings.filter-select>
+                @error('method')
+                    <p class="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-1">
+                <button type="button" data-dialog-close class="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900">Send account link</button>
+            </div>
+        </form>
+        </x-dialog>
+    @endif
 
     {{-- Cancellation dialog for a pending invitation — one instance, filled per trigger.
          The route carries {invitation} as a URL param; the trigger passes the

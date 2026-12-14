@@ -9,8 +9,10 @@ use App\Models\TestCase;
 use App\Models\TestCaseAttachment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -28,7 +30,23 @@ class TestCaseAttachmentController extends Controller
     {
         Gate::authorize('manageTestCases', $project);
 
-        $validated = $request->validate([
+        $file = $request->file('file');
+
+        if (! $file instanceof UploadedFile) {
+            return $this->back($project, $testCase, error: 'Choose a file to upload.');
+        }
+
+        // PHP discards a file above upload_max_filesize before validation runs,
+        // which surfaces as a generic "file failed to upload". Name the real
+        // limit so the operator knows what to change.
+        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            return $this->back($project, $testCase, error: sprintf(
+                'That file is larger than this server accepts (%s). Upload a smaller file or raise PHP\'s upload_max_filesize.',
+                ini_get('upload_max_filesize') ?: 'unknown',
+            ));
+        }
+
+        $validator = Validator::make($request->all(), [
             'file' => [
                 'required',
                 'file',
@@ -37,7 +55,11 @@ class TestCaseAttachmentController extends Controller
             ],
         ]);
 
-        $this->attachments->upload($request->user(), $testCase, $validated['file']);
+        if ($validator->fails()) {
+            return $this->back($project, $testCase, error: (string) $validator->errors()->first('file'));
+        }
+
+        $this->attachments->upload($request->user(), $testCase, $file);
 
         return $this->back($project, $testCase, 'Attachment uploaded.');
     }
@@ -62,13 +84,25 @@ class TestCaseAttachmentController extends Controller
         return $this->back($project, $testCase, 'Attachment removed.');
     }
 
-    private function back(Project $project, TestCase $testCase, string $status): RedirectResponse
-    {
-        return redirect()
-            ->route('projects.testing.index', [
-                'project' => $project,
-                'suite' => $testCase->test_suite_id,
-            ])
-            ->with('status', $status);
+    private function back(
+        Project $project,
+        TestCase $testCase,
+        ?string $status = null,
+        ?string $error = null,
+    ): RedirectResponse {
+        $redirect = redirect()->route('projects.testing.index', [
+            'project' => $project,
+            'suite' => $testCase->test_suite_id,
+        ]);
+
+        if ($status !== null) {
+            $redirect->with('status', $status);
+        }
+
+        if ($error !== null) {
+            $redirect->with('error', $error);
+        }
+
+        return $redirect;
     }
 }

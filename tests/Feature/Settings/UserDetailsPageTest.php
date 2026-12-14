@@ -19,6 +19,9 @@ class UserDetailsPageTest extends TestCase
         $target = User::factory()->create([
             'job_title' => 'QA Engineer',
             'department' => 'Quality',
+            'surname' => 'Dela Cruz',
+            'first_name' => 'Juan',
+            'umid_id' => 'UMID-9',
         ]);
 
         $this->actingAs($actor)
@@ -27,6 +30,9 @@ class UserDetailsPageTest extends TestCase
             ->assertSee('QA Engineer')
             ->assertSee('Quality')
             ->assertSee('No system role')
+            ->assertSee('PDS personal information')
+            ->assertSee('Juan Dela Cruz')
+            ->assertSee('UMID-9')
             ->assertSee('Audit history');
     }
 

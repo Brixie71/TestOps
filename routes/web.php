@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\InvitationAcceptanceController;
 use App\Http\Controllers\Auth\InvitationRecoveryController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Projects\DefectController;
@@ -117,13 +118,32 @@ Route::middleware('auth')->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     });
 
+    // The recipient's own notification inbox. The bell renders with the page;
+    // these routes supply the polled delta feed, the per-item read call and the
+    // mark-all-read form target. Every action is scoped to the recipient.
+    Route::middleware('active.account')->prefix('notifications')->name('notifications.')->group(function (): void {
+        Route::get('feed', [NotificationInboxController::class, 'feed'])->name('feed');
+        Route::post('read-all', [NotificationInboxController::class, 'readAll'])->name('read-all');
+        Route::post('{notification}/read', [NotificationInboxController::class, 'read'])->name('read');
+    });
+
     // Individual project read pages. Visibility is backend-enforced: index()
     // scopes the directory per role and show() gates through project:view
     // (owner, or member with the projects.view permission). super.admin
     // access stays available to Super Admins via the permission checker.
     Route::middleware('active.account')->group(function (): void {
         Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+
+        // Creation is a system-level act (Super Admin only): no membership
+        // exists yet to carry a project-scoped permission. The policy gates
+        // every request; the routes are only the transport.
+        Route::get('projects/create', [ProjectController::class, 'create'])->name('projects.create');
+        Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+
         Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
+        Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+        Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
         // Testing workspace: suites and cases. Read access is the project
         // viewTestCases ability; every mutation is the manageTestCases
@@ -197,12 +217,10 @@ Route::middleware('auth')->group(function () {
             ->scopeBindings()
             ->name('projects.test-runs.report.export');
 
-        // Project report: cross-run summary for one project. Reads gate on
-        // viewTestRuns; defect data additionally requires viewDefects.
-        Route::get('projects/{project}/report', [ProjectReportController::class, 'show'])
-            ->name('projects.report');
-
-        // CSV export of the project report: every run, not just the page.
+        // Project runs report: its CSV export. The report itself renders on
+        // the project page; the export streams every run, not just the page.
+        // Reads gate on viewTestRuns; defect data additionally requires
+        // viewDefects.
         Route::get('projects/{project}/report/export', [ProjectReportController::class, 'export'])
             ->name('projects.report.export');
 
@@ -231,6 +249,14 @@ Route::middleware('auth')->group(function () {
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
 
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        Route::post('profile/avatar', [ProfileController::class, 'updateAvatar'])
+            ->middleware('throttle:10,1')
+            ->name('profile.avatar.update');
+
+        Route::get('users/{user}/avatar', [ProfileController::class, 'avatar'])
+            ->withTrashed()
+            ->name('users.avatar');
 
         Route::patch('profile/password', [ProfileController::class, 'updatePassword'])
             ->middleware('throttle:10,1')

@@ -67,10 +67,14 @@
                             </label>
                             <input
                                 id="audit-date-from"
-                                type="date"
+                                type="text"
                                 name="date_from"
                                 value="{{ $filters['date_from'] ?? '' }}"
-                                class="mt-1 block w-40 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]"
+                                placeholder="dd/mm/yyyy"
+                                autocomplete="off"
+                                data-flatpickr
+                                data-flatpickr-max="today"
+                                class="mt-1 block w-40 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             >
                         </div>
 
@@ -80,10 +84,14 @@
                             </label>
                             <input
                                 id="audit-date-to"
-                                type="date"
+                                type="text"
                                 name="date_to"
                                 value="{{ $filters['date_to'] ?? '' }}"
-                                class="mt-1 block w-40 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]"
+                                placeholder="dd/mm/yyyy"
+                                autocomplete="off"
+                                data-flatpickr
+                                data-flatpickr-max="today"
+                                class="mt-1 block w-40 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             >
                         </div>
 
@@ -165,7 +173,7 @@
                                             <div class="flex max-w-[220px] flex-wrap gap-1">
                                                 @foreach ($group['times'] as $time)
                                                     <time datetime="{{ $time->toIso8601String() }}" class="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                                        {{ $time->format('H:i') }}
+                                                        {{ $time->format('h:i A') }}
                                                     </time>
                                                 @endforeach
                                             </div>
@@ -282,5 +290,7 @@
                 </div>
             @endif
         </div>
+
+        <x-flatpickr />
     </section>
 @endsection

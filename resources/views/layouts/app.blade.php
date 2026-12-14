@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'TestOps')</title>
 
     {{-- Apply the saved (or system) theme before first paint to prevent a flash --}}
@@ -22,12 +23,46 @@
             if (theme === 'dark') {
                 document.documentElement.classList.add('dark');
             }
+
+            // Restore the accent theme too, so the first paint already uses it.
+            try {
+                var accent = localStorage.getItem('testops-accent');
+
+                if (accent) {
+                    document.documentElement.setAttribute('data-accent', accent);
+                }
+            } catch (error) {}
+
+            // Restore the text-size scales before first paint as well.
+            try {
+                var sizes = JSON.parse(localStorage.getItem('testops-text-size') || '{}');
+                var sizeMap = {
+                    all: '--ui-scale',
+                    button: '--btn-scale',
+                    input: '--input-scale',
+                    table: '--table-scale'
+                };
+
+                Object.keys(sizeMap).forEach(function (key) {
+                    var value = Number(sizes[key]);
+
+                    if (isFinite(value) && value >= 50) {
+                        document.documentElement.style.setProperty(sizeMap[key], Math.min(value, 200) / 100);
+                    }
+                });
+            } catch (error) {}
         })();
     </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @stack('styles')
 </head>
-<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+<body
+    class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100"
+    @if (session('status')) data-flash-status="{{ session('status') }}" @endif
+    @if (session('error')) data-flash-error="{{ session('error') }}" @endif
+>
     {{-- Keyboard accessibility: skip past the navigation chrome --}}
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
         Skip to main content
@@ -109,6 +144,8 @@
             });
         })();
     </script>
+    @stack('scripts')
+
     {{-- Floating theme card (global component) --}}
     <x-theme-toggle />
 </body>

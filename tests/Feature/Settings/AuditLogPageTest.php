@@ -29,7 +29,10 @@ class AuditLogPageTest extends TestCase
             ->get(route('settings.audit-logs'))
             ->assertOk()
             ->assertSee('user.deactivated')
-            ->assertSee($actor->email);
+            ->assertSee($actor->email)
+            ->assertSee('data-flatpickr', false)
+            ->assertSee('flatpickr.min.js', false)
+            ->assertSee('flatpickr.min.css', false);
     }
 
     public function test_a_system_admin_with_the_permission_sees_the_page(): void
@@ -136,8 +139,8 @@ class AuditLogPageTest extends TestCase
             ->get(route('settings.audit-logs', ['action' => 'user.deactivated']))
             ->assertOk()
             ->assertSee($firstRun->format('M d, Y'))
-            ->assertSee('09:15')
-            ->assertSee('10:45')
+            ->assertSee('09:15 AM')
+            ->assertSee('10:45 AM')
             ->assertSee('&times;2', false);
     }
 
@@ -160,8 +163,41 @@ class AuditLogPageTest extends TestCase
             ->get(route('settings.audit-logs', ['action' => 'user.deactivated']))
             ->assertOk()
             ->assertSee('Nov 23, 2026')
-            ->assertSee('00:30')
+            ->assertSee('12:30 AM')
             ->assertDontSee('Nov 22, 2026');
+    }
+
+    public function test_events_on_multiple_dates_are_rendered_on_the_same_page(): void
+    {
+        config(['app.display_timezone' => 'UTC']);
+
+        $actor = $this->createSuperAdmin();
+
+        DB::table('audit_logs')->insert([
+            [
+                'actor_user_id' => $actor->getKey(),
+                'actor_name' => $actor->name,
+                'actor_email' => $actor->email,
+                'action' => 'user.deactivated',
+                'created_at' => '2026-12-10 09:00:00',
+            ],
+            [
+                'actor_user_id' => $actor->getKey(),
+                'actor_name' => $actor->name,
+                'actor_email' => $actor->email,
+                'action' => 'user.reactivated',
+                'created_at' => '2026-12-12 10:00:00',
+            ],
+        ]);
+
+        $this->actingAs($actor)
+            ->get(route('settings.audit-logs'))
+            ->assertOk()
+            ->assertSee('Dec 10, 2026')
+            ->assertSee('Dec 12, 2026')
+            ->assertSee('user.deactivated')
+            ->assertSee('user.reactivated')
+            ->assertDontSee('No audit events yet');
     }
 
     public function test_the_actor_filter_matches_name_or_email(): void

@@ -16,12 +16,6 @@
             </p>
         </header>
 
-        @if (session('status'))
-            <div role="status" class="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
-                {{ session('status') }}
-            </div>
-        @endif
-
         @if ($errors->any())
             <div role="alert" class="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
                 <ul class="list-inside list-disc space-y-1">
@@ -94,25 +88,61 @@
 
                     <fieldset>
                         <legend class="text-xs font-medium text-slate-500 dark:text-slate-400">Permissions</legend>
-                        <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
-                            @forelse ($permissions as $permission)
-                                <label class="flex items-start gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-300">
-                                    <input
-                                        type="checkbox"
-                                        name="permissions[]"
-                                        value="{{ $permission->getKey() }}"
-                                        @checked(in_array($permission->getKey(), old('permissions', $editingRole->permissions->modelKeys())))
-                                        class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
-                                    >
-                                    <span>
-                                        <span class="font-mono text-xs">{{ $permission->code }}</span>
-                                        <span class="block text-xs text-slate-500 dark:text-slate-400">{{ $permission->name }}</span>
-                                    </span>
-                                </label>
+
+                        @php
+                            // Group by the code prefix (audit, notifications, projects,
+                            // settings, users) so related permissions sit together instead
+                            // of scattering across an alphabetical grid.
+                            $permissionGroups = collect($permissions)
+                                ->groupBy(fn ($permission) => Str::before($permission->code, '.'))
+                                ->sortKeys();
+
+                            $permissionGroupLabels = [
+                                'audit' => 'Audit logs',
+                                'notifications' => 'Notifications',
+                                'projects' => 'Projects',
+                                'settings' => 'Settings',
+                                'users' => 'Users',
+                            ];
+                        @endphp
+
+                        <div class="mt-2 space-y-3">
+                            @forelse ($permissionGroups as $prefix => $group)
+                                <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+                                    <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-950/60">
+                                        <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                            {{ $permissionGroupLabels[$prefix] ?? Str::headline($prefix) }}
+                                        </h4>
+                                        <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                                            {{ $group->count() }} {{ Str::plural('permission', $group->count()) }}
+                                        </span>
+                                    </div>
+
+                                    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                                        @foreach ($group as $permission)
+                                            <li>
+                                                <label class="flex items-start gap-3 px-3 py-2 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                                    <input
+                                                        type="checkbox"
+                                                        name="permissions[]"
+                                                        value="{{ $permission->getKey() }}"
+                                                        @checked(in_array($permission->getKey(), old('permissions', $editingRole->permissions->modelKeys())))
+                                                        class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
+                                                    >
+                                                    <span class="min-w-0">
+                                                        <span class="block font-mono text-xs text-slate-700 dark:text-slate-300">{{ $permission->code }}</span>
+                                                        <span class="block text-xs text-slate-500 dark:text-slate-400">{{ $permission->name }}</span>
+                                                    </span>
+                                                </label>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
                             @empty
                                 <p class="text-xs text-slate-400 dark:text-slate-500">No permissions registered.</p>
                             @endforelse
                         </div>
+
                         @error('permissions')
                             <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
                         @enderror

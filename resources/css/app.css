@@ -18,6 +18,131 @@
 
 /*
 |--------------------------------------------------------------------------
+| Accent themes
+|--------------------------------------------------------------------------
+| Every accent surface in the app is written against the indigo ramp
+| (buttons, links, rings, badges), and Tailwind v4 utilities resolve those
+| classes through var(--color-indigo-*). A theme therefore only remaps that
+| ramp on <html data-accent="…">. "default" is the untouched indigo palette,
+| so the original TestOps look stays the default. These rules are unlayered,
+| so they win over the layered :root definitions Tailwind emits.
+|
+| Red, amber and emerald stay reserved for result/status semantics and are
+| never offered as accents.
+*/
+
+html[data-accent='violet'] {
+    --color-indigo-50: #f5f3ff;
+    --color-indigo-100: #ede9fe;
+    --color-indigo-200: #ddd6fe;
+    --color-indigo-300: #c4b5fd;
+    --color-indigo-400: #a78bfa;
+    --color-indigo-500: #8b5cf6;
+    --color-indigo-600: #7c3aed;
+    --color-indigo-700: #6d28d9;
+    --color-indigo-800: #5b21b6;
+    --color-indigo-900: #4c1d95;
+    --color-indigo-950: #2e1065;
+}
+
+html[data-accent='sky'] {
+    --color-indigo-50: #f0f9ff;
+    --color-indigo-100: #e0f2fe;
+    --color-indigo-200: #bae6fd;
+    --color-indigo-300: #7dd3fc;
+    --color-indigo-400: #38bdf8;
+    --color-indigo-500: #0ea5e9;
+    --color-indigo-600: #0284c7;
+    --color-indigo-700: #0369a1;
+    --color-indigo-800: #075985;
+    --color-indigo-900: #0c4a6e;
+    --color-indigo-950: #082f49;
+}
+
+html[data-accent='teal'] {
+    --color-indigo-50: #f0fdfa;
+    --color-indigo-100: #ccfbf1;
+    --color-indigo-200: #99f6e4;
+    --color-indigo-300: #5eead4;
+    --color-indigo-400: #2dd4bf;
+    --color-indigo-500: #14b8a6;
+    --color-indigo-600: #0d9488;
+    --color-indigo-700: #0f766e;
+    --color-indigo-800: #115e59;
+    --color-indigo-900: #134e4a;
+    --color-indigo-950: #042f2e;
+}
+
+html[data-accent='slate'] {
+    --color-indigo-50: #f8fafc;
+    --color-indigo-100: #f1f5f9;
+    --color-indigo-200: #e2e8f0;
+    --color-indigo-300: #cbd5e1;
+    --color-indigo-400: #94a3b8;
+    --color-indigo-500: #64748b;
+    --color-indigo-600: #475569;
+    --color-indigo-700: #334155;
+    --color-indigo-800: #1e293b;
+    --color-indigo-900: #0f172a;
+    --color-indigo-950: #020617;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Text size scaling
+|--------------------------------------------------------------------------
+| The theme card's font-size sliders write four factors on <html>:
+| --ui-scale, --btn-scale, --input-scale and --table-scale (1 = 100%).
+|
+| "All" scales the root font size, so every rem-based size — shell, page
+| copy, tables, controls — moves together. The three element sliders remap
+| Tailwind's --text-* variables on buttons, form fields and tables, which
+| keeps each element's own xs/sm/base step (and unitless line-height ratio)
+| intact instead of flattening them to one size.
+|
+| The floating card sets its own font sizes in explicit rem, so it is not
+| affected by the element sliders.
+*/
+
+html {
+    font-size: calc(100% * var(--ui-scale, 1));
+}
+
+button,
+[role='button'],
+input[type='submit'],
+input[type='button'],
+input[type='reset'] {
+    --text-xs: calc(0.75rem * var(--btn-scale, 1));
+    --text-sm: calc(0.875rem * var(--btn-scale, 1));
+    --text-base: calc(1rem * var(--btn-scale, 1));
+    --text-lg: calc(1.125rem * var(--btn-scale, 1));
+    --text-xl: calc(1.25rem * var(--btn-scale, 1));
+    --text-2xl: calc(1.5rem * var(--btn-scale, 1));
+}
+
+input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='range']),
+select,
+textarea {
+    --text-xs: calc(0.75rem * var(--input-scale, 1));
+    --text-sm: calc(0.875rem * var(--input-scale, 1));
+    --text-base: calc(1rem * var(--input-scale, 1));
+    --text-lg: calc(1.125rem * var(--input-scale, 1));
+    --text-xl: calc(1.25rem * var(--input-scale, 1));
+    --text-2xl: calc(1.5rem * var(--input-scale, 1));
+}
+
+table {
+    --text-xs: calc(0.75rem * var(--table-scale, 1));
+    --text-sm: calc(0.875rem * var(--table-scale, 1));
+    --text-base: calc(1rem * var(--table-scale, 1));
+    --text-lg: calc(1.125rem * var(--table-scale, 1));
+    --text-xl: calc(1.25rem * var(--table-scale, 1));
+    --text-2xl: calc(1.5rem * var(--table-scale, 1));
+}
+
+/*
+|--------------------------------------------------------------------------
 | TestOps — Custom utilities
 |--------------------------------------------------------------------------
 */
@@ -48,13 +173,13 @@ input[type="password"]::-ms-clear {
     width: 0;
 }
 
-/* Indigo text selection to match the brand palette. */
+/* Accent-tinted text selection; follows the selected accent theme. */
 ::selection {
-    background-color: rgb(99 102 241 / 0.2);
+    background-color: color-mix(in srgb, var(--color-indigo-500) 20%, transparent);
 }
 
 html.dark ::selection {
-    background-color: rgb(99 102 241 / 0.35);
+    background-color: color-mix(in srgb, var(--color-indigo-500) 35%, transparent);
 }
 
 /* Keep browser autofill readable in both themes (Chrome/Safari render
@@ -64,7 +189,6 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
     -webkit-text-fill-color: rgb(41 37 36); /* stone-800 */
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
     caret-color: rgb(41 37 36);
     transition: background-color 9999s ease-in-out 0s;
 }
@@ -74,7 +198,6 @@ html.dark input:-webkit-autofill:hover,
 html.dark input:-webkit-autofill:focus,
 html.dark input:-webkit-autofill:active {
     -webkit-text-fill-color: rgb(241 245 249); /* slate-100 */
-    -webkit-box-shadow: 0 0 0 1000px rgb(2 6 23) inset; /* slate-950 */
     caret-color: rgb(241 245 249);
 }
 
@@ -82,7 +205,8 @@ html.dark input:-webkit-autofill:active {
 |--------------------------------------------------------------------------
 | Theme floating card
 |--------------------------------------------------------------------------
-| Floating side card for switching between light and dark mode.
+| Floating side card for switching light/dark mode, accent colour and text
+| sizes.
 | Pattern reference: .ai/templates/FLOATING-CARD.md
 */
 
@@ -128,13 +252,8 @@ html.dark {
     overflow: hidden;
     pointer-events: auto;
     border-radius: 12px 0 0 12px;
-    box-shadow: 0 4px 14px rgb(15 23 42 / 0.06);
     transform: translateX(var(--theme-panel-width));
     transition: transform 0.24s ease;
-}
-
-html.dark .theme-card {
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
 }
 
 /* Open state — moves the whole card into view */
@@ -164,7 +283,7 @@ html.dark .theme-card {
 }
 
 .theme-handle:focus-visible {
-    outline: 2px solid rgb(99 102 241);
+    outline: 2px solid var(--color-indigo-500);
     outline-offset: -2px;
 }
 
@@ -264,7 +383,199 @@ html.dark .theme-toggle-moon {
 }
 
 .theme-mode-button:focus-visible {
-    outline: 2px solid rgb(99 102 241);
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+/* Accent colour choices — a radiogroup of swatches under the mode button */
+.theme-section-title {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tc-muted);
+}
+
+.theme-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.theme-swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    min-height: 2.2rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 8px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-swatch:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-swatch[aria-checked='true'] {
+    border-color: var(--swatch);
+}
+
+.theme-swatch:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+.theme-swatch-dot {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    background: var(--swatch);
+}
+
+.theme-swatch-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Font-size sliders — a labelled range per element group with -/+ steps */
+.theme-size-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.theme-size-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+}
+
+.theme-size-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--tc-text);
+}
+
+.theme-size-value {
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--tc-muted);
+}
+
+.theme-size-control {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.theme-size-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.65rem;
+    height: 1.65rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 6px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.theme-size-step:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-size-step:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+.theme-size-range {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 1.1rem;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.theme-size-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--tc-line-strong);
+}
+
+.theme-size-range::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-indigo-600);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.theme-size-range::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--tc-line-strong);
+}
+
+.theme-size-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-indigo-600);
+}
+
+.theme-size-range:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+    border-radius: 9999px;
+}
+
+.theme-size-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.15rem;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 8px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.theme-size-reset:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-size-reset:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
     outline-offset: 2px;
 }
 
@@ -272,4 +583,156 @@ html.dark .theme-toggle-moon {
     .theme-card {
         transition: none;
     }
+}
+
+/* Notification toast: slides down from the top centre, its bar drains for
+   five seconds, then it slides away. notifications.js toggles data-closing. */
+@keyframes notification-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-1.25rem) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes notification-toast-out {
+    to {
+        opacity: 0;
+        transform: translateY(-0.75rem) scale(0.98);
+    }
+}
+
+@keyframes notification-toast-progress {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+.notification-toast {
+    animation: notification-toast-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notification-toast[data-closing='true'] {
+    animation: notification-toast-out 0.2s ease-in forwards;
+}
+
+.notification-toast-progress {
+    transform-origin: left center;
+    animation: notification-toast-progress 5s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-toast,
+    .notification-toast[data-closing='true'],
+    .notification-toast-progress {
+        animation: none;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| flatpickr (date pickers)
+|--------------------------------------------------------------------------
+| The library's stylesheet comes from the CDN in <x-flatpickr /> and loads
+| after this bundle, so every override below carries an extra `html` (or
+| `html.dark`) step to win on specificity instead of source order. Colours
+| read the same --color-* variables as the rest of the UI, so the accent
+| themes and text scaling keep applying.
+*/
+html .flatpickr-calendar {
+    border-radius: 0.5rem;
+    box-shadow: 0 16px 40px -16px rgb(15 23 42 / 0.35);
+}
+
+html .flatpickr-calendar .flatpickr-day:hover,
+html .flatpickr-calendar .flatpickr-day:focus {
+    background: var(--color-indigo-50);
+    border-color: var(--color-indigo-50);
+}
+
+html .flatpickr-calendar .flatpickr-day.today {
+    border-color: var(--color-indigo-500);
+}
+
+html .flatpickr-calendar .flatpickr-day.selected,
+html .flatpickr-calendar .flatpickr-day.selected:hover,
+html .flatpickr-calendar .flatpickr-day.selected:focus {
+    background: var(--color-indigo-600);
+    border-color: var(--color-indigo-600);
+    color: #fff;
+}
+
+html .flatpickr-calendar .flatpickr-prev-month:hover svg,
+html .flatpickr-calendar .flatpickr-next-month:hover svg,
+html .flatpickr-calendar .flatpickr-monthDropdown-months:hover {
+    fill: var(--color-indigo-600);
+}
+
+html.dark .flatpickr-calendar {
+    background: var(--color-slate-900);
+    box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.7);
+}
+
+html.dark .flatpickr-calendar.arrowTop::before {
+    border-bottom-color: var(--color-slate-700);
+}
+
+html.dark .flatpickr-calendar.arrowTop::after {
+    border-bottom-color: var(--color-slate-900);
+}
+
+html.dark .flatpickr-calendar.arrowBottom::before {
+    border-top-color: var(--color-slate-700);
+}
+
+html.dark .flatpickr-calendar.arrowBottom::after {
+    border-top-color: var(--color-slate-900);
+}
+
+html.dark .flatpickr-calendar .flatpickr-months,
+html.dark .flatpickr-calendar .flatpickr-month,
+html.dark .flatpickr-calendar .flatpickr-current-month,
+html.dark .flatpickr-calendar .flatpickr-current-month input.cur-year,
+html.dark .flatpickr-calendar .flatpickr-monthDropdown-months {
+    background: var(--color-slate-900);
+    color: var(--color-slate-100);
+}
+
+html.dark .flatpickr-calendar .flatpickr-prev-month svg,
+html.dark .flatpickr-calendar .flatpickr-next-month svg {
+    fill: var(--color-slate-300);
+}
+
+html.dark .flatpickr-calendar span.flatpickr-weekday {
+    color: var(--color-slate-400);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day {
+    color: var(--color-slate-200);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day:hover,
+html.dark .flatpickr-calendar .flatpickr-day:focus {
+    background: var(--color-slate-800);
+    border-color: var(--color-slate-800);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day.prevMonthDay,
+html.dark .flatpickr-calendar .flatpickr-day.nextMonthDay,
+html.dark .flatpickr-calendar .flatpickr-day.flatpickr-disabled {
+    color: var(--color-slate-600);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day.selected,
+html.dark .flatpickr-calendar .flatpickr-day.selected:hover,
+html.dark .flatpickr-calendar .flatpickr-day.selected:focus {
+    background: var(--color-indigo-600);
+    border-color: var(--color-indigo-600);
+    color: #fff;
 }

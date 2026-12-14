@@ -20,12 +20,6 @@
             </div>
 
             <div class="px-5 py-5 sm:px-6">
-                @if (session('status'))
-                    <div role="status" class="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
-                        {{ session('status') }}
-                    </div>
-                @endif
-
                 @if ($errors->any())
                     <div role="alert" class="mb-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
                         <ul class="list-inside list-disc space-y-1">

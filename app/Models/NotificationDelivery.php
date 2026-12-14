@@ -100,9 +100,11 @@ class NotificationDelivery extends Model
      */
     public function effectiveStatus(): string
     {
-        $latestRetry = $this->retries()
-            ->orderByDesc('attempt_number')
-            ->first();
+        // Prefer the eager-loaded retries so listing several deliveries does
+        // not issue one query per row.
+        $latestRetry = $this->relationLoaded('retries')
+            ? $this->retries->sortByDesc('attempt_number')->first()
+            : $this->retries()->orderByDesc('attempt_number')->first();
 
         return $latestRetry->status ?? $this->status;
     }

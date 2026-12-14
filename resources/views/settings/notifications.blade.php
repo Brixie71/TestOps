@@ -14,12 +14,6 @@
             </p>
         </header>
 
-        @if (session('status'))
-            <div role="status" class="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
-                {{ session('status') }}
-            </div>
-        @endif
-
         @if ($errors->any() && ! old('dialog'))
             <div role="alert" class="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
                 <ul class="list-inside list-disc space-y-1">
@@ -167,7 +161,7 @@
                                                         <span class="{{ $retry->status === 'delivered' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400' }}">
                                                             {{ $retry->status }}
                                                         </span>
-                                                        <span class="block text-[11px]"><x-local-time :at="$retry->attempted_at" format="M d, H:i" /></span>
+                                                        <span class="block text-[11px]"><x-local-time :at="$retry->attempted_at" format="M d, h:i A" /></span>
                                                     </li>
                                                 @endforeach
                                             </ul>

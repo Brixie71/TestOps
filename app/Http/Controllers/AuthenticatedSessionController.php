@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -9,6 +10,10 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthenticatedSessionController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function create(): View
     {
         return view('auth.login');
@@ -45,12 +50,24 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        $this->auditLogger->log(
+            $request->user(),
+            $request->user(),
+            'auth.login',
+        );
+
         return redirect()->intended('/dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
         Auth::logout();
+
+        if ($user !== null) {
+            $this->auditLogger->log($user, $user, 'auth.logout');
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

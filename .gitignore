@@ -24,6 +24,10 @@
 /vendor
 /.workflow-builder/
 /database/seeders/TestUserSeeder.php
+/database/seeders/DemoAccountsSeeder.php
+/database/seeders/DemoBulkProjectsSeeder.php
+/database/seeders/DemoProjectSeeder.php
+/database/seeders/DemoProjectsSeeder.php
 /graphify-out/*
 !/graphify-out/GRAPH_REPORT.md
 !/graphify-out/graph.html

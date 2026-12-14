@@ -176,6 +176,143 @@ class ProfileUpdateTest extends TestCase
             ->assertSee('Quality');
     }
 
+    public function test_a_user_can_save_pds_personal_information(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'surname' => 'Dela Cruz',
+                'first_name' => 'Juan',
+                'middle_name' => 'Santos',
+                'name_extension' => 'Jr.',
+                'date_of_birth' => '1990-01-15',
+                'place_of_birth' => 'Manila',
+                'sex_at_birth' => 'male',
+                'civil_status' => 'married',
+                'height_m' => '1.75',
+                'weight_kg' => '68.5',
+                'blood_type' => 'O+',
+                'umid_id' => 'UMID-1',
+                'pagibig_id' => 'PAG-1',
+                'philhealth_no' => 'PH-1',
+                'phil_sys_no' => 'PSN-1',
+                'tin_no' => 'TIN-1',
+                'agency_employee_no' => 'EMP-1',
+                'citizenship' => 'filipino',
+                'residential_house_no' => '12',
+                'residential_street' => 'Rizal St.',
+                'residential_subdivision' => 'Green Village',
+                'residential_barangay' => 'Poblacion',
+                'residential_city' => 'Makati',
+                'residential_province' => 'Metro Manila',
+                'residential_zip' => '1200',
+                'telephone_no' => '02-1234567',
+                'contact_number' => '09171234567',
+            ])
+            ->assertRedirect(route('profile'))
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+
+        $this->assertSame('Dela Cruz', $user->surname);
+        $this->assertSame('Juan', $user->first_name);
+        $this->assertSame('Santos', $user->middle_name);
+        $this->assertSame('Jr.', $user->name_extension);
+        $this->assertSame('1990-01-15', $user->date_of_birth);
+        $this->assertSame('male', $user->sex_at_birth);
+        $this->assertSame('married', $user->civil_status);
+        $this->assertEqualsWithDelta(1.75, (float) $user->height_m, 0.001);
+        $this->assertEqualsWithDelta(68.5, (float) $user->weight_kg, 0.001);
+        $this->assertSame('UMID-1', $user->umid_id);
+        $this->assertSame('filipino', $user->citizenship);
+        $this->assertSame('Poblacion', $user->residential_barangay);
+        $this->assertSame('1200', $user->residential_zip);
+        $this->assertSame('02-1234567', $user->telephone_no);
+        $this->assertSame('09171234567', $user->contact_number);
+
+        $audit = AuditLog::query()
+            ->where('action', 'user.profile_updated')
+            ->where('target_user_id', $user->getKey())
+            ->sole();
+
+        $this->assertSame('Dela Cruz', $audit->after_values['surname']);
+        $this->assertSame('UMID-1', $audit->after_values['umid_id']);
+    }
+
+    public function test_the_permanent_address_is_copied_when_marked_the_same_as_residential(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'residential_house_no' => '12',
+                'residential_street' => 'Rizal St.',
+                'residential_city' => 'Makati',
+                'residential_zip' => '1200',
+                'permanent_same_as_residential' => 'Y',
+                // Submitted values are replaced by the residential address.
+                'permanent_house_no' => '99',
+                'permanent_city' => 'Cebu',
+            ])
+            ->assertRedirect(route('profile'))
+            ->assertSessionHasNoErrors();
+
+        $user->refresh();
+
+        $this->assertSame('Y', $user->permanent_same_as_residential);
+        $this->assertSame('12', $user->permanent_house_no);
+        $this->assertSame('Rizal St.', $user->permanent_street);
+        $this->assertSame('Makati', $user->permanent_city);
+        $this->assertSame('1200', $user->permanent_zip);
+    }
+
+    public function test_pds_personal_information_values_are_validated(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('profile'))
+            ->patch(route('profile.update'), [
+                'sex_at_birth' => 'unknown',
+                'civil_status' => 'complicated',
+                'citizenship' => 'martian',
+                'date_of_birth' => '15/01/1990',
+                'height_m' => '400',
+            ])
+            ->assertRedirect(route('profile'))
+            ->assertSessionHasErrors([
+                'sex_at_birth',
+                'civil_status',
+                'citizenship',
+                'date_of_birth',
+                'height_m',
+            ]);
+
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_the_profile_page_renders_the_pds_personal_information_section(): void
+    {
+        $user = User::factory()->create([
+            'surname' => 'Dela Cruz',
+            'first_name' => 'Juan',
+            'blood_type' => 'O+',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('profile'))
+            ->assertOk()
+            ->assertSee('PDS personal information')
+            ->assertSee('Surname')
+            ->assertSee('Dela Cruz')
+            ->assertSee('PhilSys card number')
+            ->assertSee('Residential address')
+            ->assertSee('Permanent address')
+            ->assertSee('data-flatpickr-min="1900-01-01"', false)
+            ->assertSee('flatpickr.min.js', false);
+    }
+
     public function test_guests_cannot_update_a_profile(): void
     {
         $this->patch(route('profile.update'), ['name' => 'Nobody'])

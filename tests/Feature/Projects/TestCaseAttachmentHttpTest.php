@@ -94,7 +94,7 @@ class TestCaseAttachmentHttpTest extends TestCase
 
         $this->actingAs($project->owner)
             ->post(route('projects.test-cases.attachments.store', [$project, $case]), ['file' => $file])
-            ->assertSessionHasErrors('file');
+            ->assertSessionHas('error');
 
         $this->assertDatabaseCount('test_case_attachments', 0);
         $this->assertSame([], Storage::disk(TestCaseAttachment::DISK)->allFiles());
@@ -108,7 +108,7 @@ class TestCaseAttachmentHttpTest extends TestCase
             ->post(route('projects.test-cases.attachments.store', [$project, $case]), [
                 'file' => UploadedFile::fake()->create('payload.exe', 10),
             ])
-            ->assertSessionHasErrors('file');
+            ->assertSessionHas('error');
 
         $this->assertDatabaseCount('test_case_attachments', 0);
         $this->assertSame([], Storage::disk(TestCaseAttachment::DISK)->allFiles());

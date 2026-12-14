@@ -7,7 +7,7 @@ use App\Models\Project;
 use App\Models\TestResult;
 use App\Models\TestRun;
 use App\Models\User;
-use App\Services\Authorization\ProjectVisibility;
+use App\Services\Authorization\ProjectAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 /**
  * Read-only landing dashboard: scoped KPI cards and short lists.
  *
- * Every query is constrained through ProjectVisibility — the same source as
+ * Every query is constrained through ProjectAccess - the same source as
  * the projects directory — so no widget can expose a project the user cannot
  * see. Ability-based widgets are omitted, not zeroed, when the user's
  * permissions cover no project.
@@ -35,13 +35,24 @@ class DashboardController extends Controller
 
     private const PROJECT_LIMIT = 8;
 
+    /**
+     * Rows shown when a chart drill-down filters a list.
+     */
+    private const DRILLDOWN_LIMIT = 100;
+
     public function __construct(
-        private readonly ProjectVisibility $visibility,
+        private readonly ProjectAccess $access,
     ) {}
 
     public function index(Request $request): View
     {
         $user = $request->user();
+
+        // Deep-link filters behind the charts. Unknown values are ignored so a
+        // hand-edited URL never widens a scope or breaks the page.
+        $day = $this->filteredDay($request->query('day'));
+        $status = $this->filteredResultStatus($request->query('status'));
+        $severity = $this->filteredSeverity($request->query('severity'));
 
         $totals = $this->totals($user);
 
@@ -74,6 +85,11 @@ class DashboardController extends Controller
             ];
         }
 
+        // Charts reuse the same scopes as the totals: an ability-based chart is
+        // omitted, not zeroed, when the user's permissions cover no project.
+        $resultsTrend = $totals['run_projects'] > 0 ? $this->resultsTrend($user) : [];
+        $defectsBySeverity = $totals['defect_projects'] > 0 ? $this->defectsBySeverity($user) : [];
+
         $projects = $this->projects($user);
         $projectIds = $projects->pluck('id')->all();
 
@@ -81,7 +97,14 @@ class DashboardController extends Controller
             'metrics' => $metrics,
             'projects' => $projects,
             'openRuns' => $this->openRuns($user),
-            'openDefects' => $this->openDefects($user),
+            'openDefects' => $this->openDefects($user, $severity),
+            'resultsTrend' => $resultsTrend,
+            'defectsBySeverity' => $defectsBySeverity,
+            'selectedDay' => $day,
+            'selectedStatus' => $status,
+            'selectedSeverity' => $severity,
+            'dayResults' => $day === null ? collect() : $this->dayResults($user, $day, $status),
+            'dashboardUrl' => route('dashboard'),
             'showRuns' => $totals['run_projects'] > 0,
             'showDefects' => $totals['defect_projects'] > 0,
             // Per-row testing columns are omitted for projects outside the
@@ -89,13 +112,13 @@ class DashboardController extends Controller
             // user is not allowed to see.
             'runScopedProjectIds' => $projectIds === []
                 ? []
-                : $this->visibility->projectIdsFor($user, 'test_runs.view')
+                : $this->access->projectIdsFor($user, 'test_runs.view')
                     ->whereIn('id', $projectIds)
                     ->pluck('id')
                     ->all(),
             'defectScopedProjectIds' => $projectIds === []
                 ? []
-                : $this->visibility->projectIdsFor($user, 'defects.view')
+                : $this->access->projectIdsFor($user, 'defects.view')
                     ->whereIn('id', $projectIds)
                     ->pluck('id')
                     ->all(),
@@ -110,12 +133,12 @@ class DashboardController extends Controller
      */
     private function totals(User $user): array
     {
-        $runScope = fn (): Builder => $this->visibility->projectIdsFor($user, 'test_runs.view');
-        $defectScope = fn (): Builder => $this->visibility->projectIdsFor($user, 'defects.view');
+        $runScope = fn (): Builder => $this->access->projectIdsFor($user, 'test_runs.view');
+        $defectScope = fn (): Builder => $this->access->projectIdsFor($user, 'defects.view');
 
         $row = Project::query()
             ->selectSub(
-                $this->visibility->viewableProjects($user)->selectRaw('count(*)')->toBase(),
+                $this->access->viewableProjects($user)->selectRaw('count(*)')->toBase(),
                 'projects_total',
             )
             ->selectSub($this->countProjects($runScope()), 'run_projects_total')
@@ -171,6 +194,87 @@ class DashboardController extends Controller
     }
 
     /**
+     * Recorded outcomes per day for the rolling seven-day window, scoped to the
+     * run ability. Days without results stay in the series as zeroes so the
+     * chart always shows a continuous week.
+     *
+     * @return list<array{date: string, label: string, passed: int, failed: int, blocked: int, skipped: int}>
+     */
+    private function resultsTrend(User $user): array
+    {
+        $start = now()->subDays(self::RESULTS_WINDOW_DAYS - 1)->startOfDay();
+        $statuses = [
+            TestResult::STATUS_PASSED,
+            TestResult::STATUS_FAILED,
+            TestResult::STATUS_BLOCKED,
+            TestResult::STATUS_SKIPPED,
+        ];
+
+        $counts = TestResult::query()
+            ->selectRaw('DATE(recorded_at) as day, status, COUNT(*) as total')
+            ->where('recorded_at', '>=', $start)
+            ->whereIn('status', $statuses)
+            ->whereHas('runCase.run', fn (Builder $run) => $run
+                ->whereIn('project_id', $this->access->projectIdsFor($user, 'test_runs.view')))
+            ->groupByRaw('DATE(recorded_at), status')
+            ->get()
+            ->groupBy('day');
+
+        $trend = [];
+
+        for ($offset = 0; $offset < self::RESULTS_WINDOW_DAYS; $offset++) {
+            $day = $start->copy()->addDays($offset);
+            $countsForDay = $counts->get($day->toDateString(), collect())->pluck('total', 'status');
+
+            $trend[] = [
+                'date' => $day->toDateString(),
+                'label' => $day->format('M j'),
+                'passed' => (int) ($countsForDay[TestResult::STATUS_PASSED] ?? 0),
+                'failed' => (int) ($countsForDay[TestResult::STATUS_FAILED] ?? 0),
+                'blocked' => (int) ($countsForDay[TestResult::STATUS_BLOCKED] ?? 0),
+                'skipped' => (int) ($countsForDay[TestResult::STATUS_SKIPPED] ?? 0),
+            ];
+        }
+
+        return $trend;
+    }
+
+    /**
+     * Unresolved defects grouped by severity, scoped to the defect ability.
+     * Every severity stays in the series so the bars keep a stable order.
+     *
+     * @return list<array{severity: string, label: string, count: int}>
+     */
+    private function defectsBySeverity(User $user): array
+    {
+        $counts = Defect::query()
+            ->selectRaw('severity, COUNT(*) as total')
+            ->whereIn('project_id', $this->access->projectIdsFor($user, 'defects.view'))
+            ->whereIn('status', [Defect::STATUS_OPEN, Defect::STATUS_IN_PROGRESS])
+            ->groupBy('severity')
+            ->get()
+            ->pluck('total', 'severity');
+
+        $rows = [];
+
+        foreach ([
+            Defect::SEVERITY_BLOCKER,
+            Defect::SEVERITY_CRITICAL,
+            Defect::SEVERITY_MAJOR,
+            Defect::SEVERITY_MINOR,
+            Defect::SEVERITY_TRIVIAL,
+        ] as $severity) {
+            $rows[] = [
+                'severity' => $severity,
+                'label' => ucfirst($severity),
+                'count' => (int) ($counts[$severity] ?? 0),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * Count the projects matched by a scoped project-id builder as a scalar
      * subselect. The project-id builder already selects a column, so it cannot
      * be reused with selectRaw directly.
@@ -190,7 +294,7 @@ class DashboardController extends Controller
      */
     private function projects(User $user): Collection
     {
-        return $this->visibility->viewableProjects($user)
+        return $this->access->viewableProjects($user)
             ->select('projects.*')
             ->withCount([
                 'testRuns as open_runs_count' => fn (Builder $query) => $query
@@ -222,7 +326,7 @@ class DashboardController extends Controller
             ])
             ->join('projects', 'projects.id', '=', 'test_runs.project_id')
             ->leftJoin('users', 'users.id', '=', 'test_runs.created_by')
-            ->whereIn('test_runs.project_id', $this->visibility->projectIdsFor($user, 'test_runs.view'))
+            ->whereIn('test_runs.project_id', $this->access->projectIdsFor($user, 'test_runs.view'))
             ->where('test_runs.status', TestRun::STATUS_OPEN)
             ->orderByDesc('test_runs.started_at')
             ->orderByDesc('test_runs.id')
@@ -237,13 +341,14 @@ class DashboardController extends Controller
     /**
      * @return Collection<int, Defect>
      */
-    private function openDefects(User $user): Collection
+    private function openDefects(User $user, ?string $severity = null): Collection
     {
         return Defect::query()
             ->select(['defects.*', 'projects.name as project_name'])
             ->join('projects', 'projects.id', '=', 'defects.project_id')
-            ->whereIn('defects.project_id', $this->visibility->projectIdsFor($user, 'defects.view'))
+            ->whereIn('defects.project_id', $this->access->projectIdsFor($user, 'defects.view'))
             ->whereIn('defects.status', [Defect::STATUS_OPEN, Defect::STATUS_IN_PROGRESS])
+            ->when($severity !== null, fn (Builder $query) => $query->where('defects.severity', $severity))
             ->orderByRaw(
                 "case defects.severity
                     when 'blocker' then 0
@@ -254,7 +359,51 @@ class DashboardController extends Controller
                 end"
             )
             ->orderByDesc('defects.created_at')
-            ->limit(self::LIST_LIMIT)
+            ->limit($severity === null ? self::LIST_LIMIT : self::DRILLDOWN_LIMIT)
             ->get();
+    }
+
+    /**
+     * The concrete results behind one day of the results chart, scoped to the
+     * run ability like the chart itself.
+     *
+     * @return Collection<int, TestResult>
+     */
+    private function dayResults(User $user, string $day, ?string $status): Collection
+    {
+        return TestResult::query()
+            ->with(['runCase.testCase', 'runCase.run.project'])
+            ->whereDate('recorded_at', $day)
+            ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
+            ->whereHas('runCase.run', fn (Builder $run) => $run
+                ->whereIn('project_id', $this->access->projectIdsFor($user, 'test_runs.view')))
+            ->orderByDesc('recorded_at')
+            ->limit(self::DRILLDOWN_LIMIT)
+            ->get();
+    }
+
+    /**
+     * A dashboard query parameter is only accepted when it is a real calendar
+     * date in Y-m-d form.
+     */
+    private function filteredDay(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $day !== false && $day->format('Y-m-d') === $value ? $value : null;
+    }
+
+    private function filteredResultStatus(mixed $value): ?string
+    {
+        return is_string($value) && in_array($value, TestResult::STATUSES, true) ? $value : null;
+    }
+
+    private function filteredSeverity(mixed $value): ?string
+    {
+        return is_string($value) && in_array($value, Defect::SEVERITIES, true) ? $value : null;
     }
 }

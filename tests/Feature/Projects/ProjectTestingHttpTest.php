@@ -43,7 +43,10 @@ class ProjectTestingHttpTest extends TestCase
             ->get(route('projects.testing.index', $project))
             ->assertOk()
             ->assertSee($suite->name)
-            ->assertSee('TC-1');
+            ->assertSee('TC-1')
+            ->assertSee('data-dialog-target="dialog-test-suites"', false)
+            ->assertSee('data-dialog-target="dialog-new-case"', false)
+            ->assertSee('id="dialog-test-suites"', false);
     }
 
     public function test_project_admin_member_can_create_a_suite(): void

@@ -19,9 +19,17 @@
 
         <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
-                <span aria-hidden="true" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white">
-                    {{ mb_strtoupper(mb_substr(trim((string) $target->name), 0, 1)) ?: 'U' }}
-                </span>
+                @if ($target->avatarUrl())
+                    <img
+                        src="{{ $target->avatarUrl() }}"
+                        alt=""
+                        class="h-11 w-11 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                    >
+                @else
+                    <span aria-hidden="true" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white">
+                        {{ mb_strtoupper(mb_substr(trim((string) $target->name), 0, 1)) ?: 'U' }}
+                    </span>
+                @endif
                 <div>
                     <h2 id="user-details-heading" class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
                         {{ $target->name ?: $target->email }}
@@ -163,6 +171,82 @@
                             </div>
                         </form>
                     @endif
+                </div>
+
+                {{-- PDS Section I (Personal Information), read-only for administrators. --}}
+                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    @php
+                        $pdsName = collect([
+                            $target->first_name,
+                            $target->middle_name,
+                            $target->surname,
+                            $target->name_extension,
+                        ])->filter()->implode(' ');
+
+                        $residentialAddress = collect([
+                            $target->residential_house_no,
+                            $target->residential_street,
+                            $target->residential_subdivision,
+                            $target->residential_barangay,
+                            $target->residential_city,
+                            $target->residential_province,
+                            $target->residential_zip,
+                        ])->filter()->implode(', ');
+
+                        $permanentAddress = $target->permanent_same_as_residential === 'Y'
+                            ? 'Same as residential address'
+                            : collect([
+                                $target->permanent_house_no,
+                                $target->permanent_street,
+                                $target->permanent_subdivision,
+                                $target->permanent_barangay,
+                                $target->permanent_city,
+                                $target->permanent_province,
+                                $target->permanent_zip,
+                            ])->filter()->implode(', ');
+
+                        $pdsRows = [
+                            'Full name' => $pdsName,
+                            'Date of birth' => $target->date_of_birth,
+                            'Place of birth' => $target->place_of_birth,
+                            'Sex at birth' => $target->sex_at_birth ? \Illuminate\Support\Str::headline($target->sex_at_birth) : null,
+                            'Civil status' => $target->civil_status
+                                ? \Illuminate\Support\Str::headline($target->civil_status).($target->civil_status === 'other' && $target->civil_status_other ? ' — '.$target->civil_status_other : '')
+                                : null,
+                            'Height (m)' => $target->height_m,
+                            'Weight (kg)' => $target->weight_kg,
+                            'Blood type' => $target->blood_type,
+                            'UMID ID no.' => $target->umid_id,
+                            'PAG-IBIG ID no.' => $target->pagibig_id,
+                            'PhilHealth no.' => $target->philhealth_no,
+                            'PhilSys card no.' => $target->phil_sys_no,
+                            'TIN no.' => $target->tin_no,
+                            'Agency employee no.' => $target->agency_employee_no,
+                            'Citizenship' => $target->citizenship
+                                ? \Illuminate\Support\Str::headline($target->citizenship).($target->citizenship === 'dual' && $target->citizenship_basis ? ' — '.\Illuminate\Support\Str::headline($target->citizenship_basis) : '')
+                                : null,
+                            'Citizenship country' => $target->citizenship_country,
+                            'Residential address' => $residentialAddress,
+                            'Permanent address' => $permanentAddress,
+                            'Telephone no.' => $target->telephone_no,
+                            'Mobile no.' => $target->contact_number,
+                            'E-mail address' => $target->email,
+                        ];
+                    @endphp
+
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-white">PDS personal information</h3>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        Section I of CS Form No. 212, Revised 2026. The account owner maintains these on their
+                        Profile page.
+                    </p>
+                    <dl class="mt-4 space-y-3 text-sm">
+                        @foreach ($pdsRows as $label => $value)
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-slate-500 dark:text-slate-400">{{ $label }}</dt>
+                                <dd class="text-right font-medium text-slate-700 dark:text-slate-300">{{ filled($value) ? $value : '—' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
                 </div>
 
                 <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">

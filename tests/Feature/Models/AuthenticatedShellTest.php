@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Models;
 
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -34,6 +36,27 @@ class AuthenticatedShellTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.route('dashboard').'"', false)
             ->assertSee('href="'.route('projects.index').'"', false);
+    }
+
+    public function test_the_shell_shows_only_the_signed_in_users_recent_notifications(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+
+        UserNotification::factory()->for($user)->create([
+            'title' => 'Project activity: Apollo',
+        ]);
+
+        UserNotification::factory()->for($other)->create([
+            'title' => 'Security alert',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('id="notification-menu-trigger"', false)
+            ->assertSee('Project activity: Apollo')
+            ->assertDontSee('Security alert');
     }
 
     public function test_logout_destroys_the_session_and_redirects_to_login(): void
@@ -83,5 +106,59 @@ class AuthenticatedShellTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+    public function test_a_successful_login_is_recorded_in_the_audit_log(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'audited-login@example.com',
+            'password' => 'password',
+            'account_status' => 'active',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'audited-login@example.com',
+            'password' => 'password',
+        ])->assertRedirect('/dashboard');
+
+        $event = AuditLog::query()->where('action', 'auth.login')->sole();
+
+        $this->assertSame($user->id, $event->actor_user_id);
+        $this->assertSame($user->email, $event->actor_email);
+        $this->assertSame($user->id, $event->target_user_id);
+    }
+
+    public function test_a_failed_login_is_not_recorded_as_a_login_event(): void
+    {
+        User::factory()->create([
+            'email' => 'wrong-password@example.com',
+            'password' => 'password',
+            'account_status' => 'active',
+        ]);
+
+        $this->from('/login')
+            ->post('/login', [
+                'email' => 'wrong-password@example.com',
+                'password' => 'not-the-password',
+            ])
+            ->assertRedirect('/login');
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'auth.login']);
+    }
+
+    public function test_logout_is_recorded_in_the_audit_log(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/logout')
+            ->assertRedirect('/login');
+
+        $event = AuditLog::query()->where('action', 'auth.logout')->sole();
+
+        $this->assertSame($user->id, $event->actor_user_id);
+        $this->assertSame($user->email, $event->actor_email);
+        $this->assertSame($user->id, $event->target_user_id);
     }
 }

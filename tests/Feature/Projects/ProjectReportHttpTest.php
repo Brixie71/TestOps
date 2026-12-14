@@ -16,6 +16,11 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * The project runs report renders inside projects.show for run viewers; the
+ * CSV export streams the same rows. Both gate on viewTestRuns, and the defect
+ * data additionally requires viewDefects.
+ */
 class ProjectReportHttpTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,17 +38,21 @@ class ProjectReportHttpTest extends TestCase
     {
         $project = Project::factory()->create();
 
-        $this->get(route('projects.report', $project))
+        $this->get(route('projects.show', $project))
             ->assertRedirect(route('login'));
     }
 
-    public function test_member_without_the_run_view_permission_is_forbidden(): void
+    public function test_member_without_the_run_view_permission_sees_the_project_without_the_report(): void
     {
         $project = Project::factory()->create();
 
-        $this->actingAs($this->memberWith($project, []))
-            ->get(route('projects.report', $project))
-            ->assertForbidden();
+        $response = $this->actingAs($this->memberWith($project, ['projects.view']))
+            ->get(route('projects.show', $project));
+
+        $response->assertOk();
+
+        $this->assertNull($response->viewData('report'));
+        $response->assertDontSee(route('projects.report.export', $project), false);
     }
 
     public function test_pass_rate_excludes_not_run_and_unrecorded_cases(): void
@@ -57,11 +66,11 @@ class ProjectReportHttpTest extends TestCase
         $this->caseWithoutResult($run, 4);
 
         $response = $this->actingAs($project->owner)
-            ->get(route('projects.report', $project));
+            ->get(route('projects.show', $project));
 
         $response->assertOk()->assertSeeText('50.0%');
 
-        $row = $response->viewData('rows')->first();
+        $row = $response->viewData('report')['rows']->first();
 
         $this->assertSame(4, $row['cases']);
         $this->assertSame(2, $row['recorded']);
@@ -75,12 +84,12 @@ class ProjectReportHttpTest extends TestCase
         $this->caseWithoutResult($run, 1);
 
         $response = $this->actingAs($project->owner)
-            ->get(route('projects.report', $project));
+            ->get(route('projects.show', $project));
 
         $response->assertOk()->assertSeeText('—');
 
-        $this->assertNull($response->viewData('summary')['pass_rate']);
-        $this->assertNull($response->viewData('rows')->first()['pass_rate']);
+        $this->assertNull($response->viewData('report')['summary']['pass_rate']);
+        $this->assertNull($response->viewData('report')['rows']->first()['pass_rate']);
     }
 
     public function test_project_without_runs_shows_the_empty_state(): void
@@ -88,7 +97,7 @@ class ProjectReportHttpTest extends TestCase
         $project = Project::factory()->create();
 
         $this->actingAs($project->owner)
-            ->get(route('projects.report', $project))
+            ->get(route('projects.show', $project))
             ->assertOk()
             ->assertSeeText('No test runs yet')
             ->assertSeeText('—');
@@ -101,10 +110,37 @@ class ProjectReportHttpTest extends TestCase
         TestRun::factory()->create(['project_id' => $project->id, 'sequence' => 2, 'name' => 'Newest run']);
 
         $this->actingAs($project->owner)
-            ->get(route('projects.report', $project))
+            ->get(route('projects.show', $project))
             ->assertOk()
             ->assertSeeText('Latest run')
             ->assertSeeText('TR-2');
+    }
+
+    public function test_summary_exposes_the_result_breakdown_for_the_chart(): void
+    {
+        $project = Project::factory()->create();
+        $run = TestRun::factory()->create(['project_id' => $project->id, 'sequence' => 1]);
+
+        $this->caseWithResult($run, 1, TestResult::STATUS_PASSED);
+        $this->caseWithResult($run, 2, TestResult::STATUS_PASSED);
+        $this->caseWithResult($run, 3, TestResult::STATUS_FAILED);
+        $this->caseWithoutResult($run, 4);
+
+        $response = $this->actingAs($project->owner)
+            ->get(route('projects.show', $project));
+
+        $response->assertOk()
+            ->assertSeeText('Results by outcome')
+            ->assertSee('data-chart="project-results"', false);
+
+        $results = collect($response->viewData('report')['summary']['results'])
+            ->pluck('count', 'key')
+            ->all();
+
+        $this->assertSame(2, $results[TestResult::STATUS_PASSED]);
+        $this->assertSame(1, $results[TestResult::STATUS_FAILED]);
+        $this->assertSame(0, $results[TestResult::STATUS_BLOCKED]);
+        $this->assertSame(0, $results[TestResult::STATUS_NOT_RUN]);
     }
 
     public function test_runs_table_paginates_at_fifteen(): void
@@ -116,12 +152,12 @@ class ProjectReportHttpTest extends TestCase
         }
 
         $response = $this->actingAs($project->owner)
-            ->get(route('projects.report', $project));
+            ->get(route('projects.show', $project));
 
         $response->assertOk();
 
-        $this->assertCount(15, $response->viewData('rows'));
-        $this->assertSame(16, $response->viewData('runs')->total());
+        $this->assertCount(15, $response->viewData('report')['rows']);
+        $this->assertSame(16, $response->viewData('report')['runs']->total());
     }
 
     public function test_open_defects_count_only_open_and_in_progress(): void
@@ -147,12 +183,12 @@ class ProjectReportHttpTest extends TestCase
         ]);
 
         $response = $this->actingAs($project->owner)
-            ->get(route('projects.report', $project));
+            ->get(route('projects.show', $project));
 
         $response->assertOk()->assertSeeText('Open defects');
 
-        $this->assertSame(2, $response->viewData('summary')['open_defects']);
-        $this->assertSame(2, $response->viewData('rows')->first()['open_defects']);
+        $this->assertSame(2, $response->viewData('report')['summary']['open_defects']);
+        $this->assertSame(2, $response->viewData('report')['rows']->first()['open_defects']);
     }
 
     public function test_open_defects_card_is_hidden_without_the_defect_view_permission(): void
@@ -167,29 +203,31 @@ class ProjectReportHttpTest extends TestCase
             'status' => Defect::STATUS_OPEN,
         ]);
 
-        $response = $this->actingAs($this->memberWith($project, ['test_runs.view']))
-            ->get(route('projects.report', $project));
+        $response = $this->actingAs($this->memberWith($project, ['projects.view', 'test_runs.view']))
+            ->get(route('projects.show', $project));
 
         $response->assertOk()->assertDontSeeText('Open defects');
 
-        $this->assertNull($response->viewData('summary')['open_defects']);
-        $this->assertNull($response->viewData('rows')->first()['open_defects']);
+        $this->assertNull($response->viewData('report')['summary']['open_defects']);
+        $this->assertNull($response->viewData('report')['rows']->first()['open_defects']);
     }
 
-    public function test_project_page_links_to_the_report_for_run_viewers(): void
+    public function test_project_page_renders_the_runs_report_only_for_run_viewers(): void
     {
         $project = Project::factory()->create();
-        $url = route('projects.report', $project);
+        $exportUrl = route('projects.report.export', $project);
 
         $this->actingAs($this->memberWith($project, ['projects.view', 'test_runs.view']))
             ->get(route('projects.show', $project))
             ->assertOk()
-            ->assertSee($url, false);
+            ->assertSee($exportUrl, false)
+            ->assertSeeText('Test runs');
 
         $this->actingAs($this->memberWith($project, ['projects.view']))
             ->get(route('projects.show', $project))
             ->assertOk()
-            ->assertDontSee($url, false);
+            ->assertDontSee($exportUrl, false)
+            ->assertDontSeeText('Test runs');
     }
 
     public function test_csv_export_streams_every_run(): void

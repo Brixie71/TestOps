@@ -142,7 +142,7 @@ class AuditLogController extends Controller
                 ->chunk(500, function ($logs) use ($output): void {
                     foreach ($logs as $log) {
                         fputcsv($output, [
-                            $log->created_at?->copy()->timezone($this->displayTimezone())->format('Y-m-d H:i:s'),
+                            $log->created_at?->copy()->timezone($this->displayTimezone())->format('Y-m-d h:i:s A'),
                             $log->action,
                             $log->actor_name,
                             $log->actor_email,
@@ -236,8 +236,8 @@ class AuditLogController extends Controller
         }
 
         $timezone = $this->displayTimezone();
-        $from = Carbon::parse($days[0], $timezone)->startOfDay()->utc();
-        $to = Carbon::parse($days[count($days) - 1], $timezone)->endOfDay()->utc();
+        $from = Carbon::parse(min($days), $timezone)->startOfDay()->utc();
+        $to = Carbon::parse(max($days), $timezone)->endOfDay()->utc();
 
         return $this->filteredQuery($filters)
             ->whereBetween('created_at', [$from, $to])

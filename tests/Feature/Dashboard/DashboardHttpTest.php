@@ -58,6 +58,161 @@ class DashboardHttpTest extends TestCase
         $this->assertSame(2, $values['Open defects']);
     }
 
+    public function test_results_trend_groups_the_last_seven_days_by_status_and_scope(): void
+    {
+        $project = Project::factory()->create();
+        $owner = $project->owner;
+        $run = TestRun::factory()->create([
+            'project_id' => $project->id,
+            'created_by' => $owner->id,
+        ]);
+
+        $yesterday = now()->subDay();
+        $threeDaysAgo = now()->subDays(3);
+
+        $this->createResult($run, $yesterday, TestResult::STATUS_PASSED);
+        $this->createResult($run, $yesterday, TestResult::STATUS_FAILED);
+        $this->createResult($run, $threeDaysAgo, TestResult::STATUS_PASSED);
+
+        // Other projects and results outside the window never enter the chart.
+        $hidden = Project::factory()->create();
+        $hiddenRun = TestRun::factory()->create([
+            'project_id' => $hidden->id,
+            'created_by' => $hidden->owner_id,
+        ]);
+        $this->createResult($hiddenRun, $yesterday, TestResult::STATUS_PASSED);
+        $this->createResult($run, now()->subDays(8), TestResult::STATUS_PASSED);
+
+        $trend = $this->dashboardFor($owner)->viewData('resultsTrend');
+
+        $this->assertCount(7, $trend);
+
+        $byDate = collect($trend)->keyBy('date');
+
+        $this->assertSame(1, $byDate[$yesterday->toDateString()]['passed']);
+        $this->assertSame(1, $byDate[$yesterday->toDateString()]['failed']);
+        $this->assertSame(1, $byDate[$threeDaysAgo->toDateString()]['passed']);
+        $this->assertSame(0, $byDate[$yesterday->toDateString()]['blocked']);
+        $this->assertSame(2, array_sum(array_column($trend, 'passed')));
+    }
+
+    public function test_results_chart_is_absent_without_the_run_ability(): void
+    {
+        $project = Project::factory()->create();
+        $viewer = User::factory()->create();
+        $this->joinProject($project, $viewer, $this->createProjectRole('PROJECT_VIEWER', ['projects.view']));
+
+        $response = $this->dashboardFor($viewer);
+
+        $this->assertSame([], $response->viewData('resultsTrend'));
+        $response->assertDontSee('data-chart="results-trend"', false);
+
+        $this->dashboardFor($project->owner)
+            ->assertSee('data-chart="results-trend"', false);
+    }
+
+    public function test_defects_by_severity_counts_only_unresolved_scoped_defects(): void
+    {
+        $project = Project::factory()->create();
+        $owner = $project->owner;
+
+        $this->createDefect($project, 1, Defect::STATUS_OPEN, Defect::SEVERITY_CRITICAL);
+        $this->createDefect($project, 2, Defect::STATUS_IN_PROGRESS, Defect::SEVERITY_CRITICAL);
+        $this->createDefect($project, 3, Defect::STATUS_OPEN, Defect::SEVERITY_MAJOR);
+        $this->createDefect($project, 4, Defect::STATUS_RESOLVED, Defect::SEVERITY_BLOCKER);
+
+        $hidden = Project::factory()->create();
+        $this->createDefect($hidden, 1, Defect::STATUS_OPEN, Defect::SEVERITY_BLOCKER);
+
+        $rows = collect($this->dashboardFor($owner)->viewData('defectsBySeverity'))->keyBy('severity');
+
+        $this->assertSame(0, $rows['blocker']['count']);
+        $this->assertSame(2, $rows['critical']['count']);
+        $this->assertSame(1, $rows['major']['count']);
+        $this->assertSame(0, $rows['minor']['count']);
+        $this->assertSame(0, $rows['trivial']['count']);
+
+        $this->dashboardFor($owner)
+            ->assertSee('data-chart="defects-by-severity"', false);
+    }
+
+    public function test_day_drill_down_lists_results_for_that_day_scoped_to_viewable_projects(): void
+    {
+        $project = Project::factory()->create();
+        $owner = $project->owner;
+        $run = TestRun::factory()->create([
+            'project_id' => $project->id,
+            'created_by' => $owner->id,
+        ]);
+
+        $day = now()->subDay()->startOfDay()->addHours(10);
+        $passed = $this->createResult($run, $day, TestResult::STATUS_PASSED);
+        $failed = $this->createResult($run, $day->copy()->addHour(), TestResult::STATUS_FAILED);
+        $this->createResult($run, $day->copy()->subDays(2), TestResult::STATUS_FAILED);
+
+        $hidden = Project::factory()->create();
+        $hiddenRun = TestRun::factory()->create([
+            'project_id' => $hidden->id,
+            'created_by' => $hidden->owner_id,
+        ]);
+        $this->createResult($hiddenRun, $day, TestResult::STATUS_FAILED);
+
+        $response = $this->actingAs($owner)
+            ->get(route('dashboard', ['day' => $day->toDateString()]))
+            ->assertOk();
+
+        $this->assertSame($day->toDateString(), $response->viewData('selectedDay'));
+        $this->assertSame(
+            [$failed->getKey(), $passed->getKey()],
+            $response->viewData('dayResults')->pluck('id')->all(),
+        );
+        $response->assertSee('Results on '.$day->format('M j, Y'))
+            ->assertSee('Clear day filter');
+
+        $filtered = $this->actingAs($owner)
+            ->get(route('dashboard', ['day' => $day->toDateString(), 'status' => TestResult::STATUS_FAILED]))
+            ->assertOk();
+
+        $this->assertSame([$failed->getKey()], $filtered->viewData('dayResults')->pluck('id')->all());
+    }
+
+    public function test_unknown_chart_filters_are_ignored(): void
+    {
+        $project = Project::factory()->create();
+
+        $response = $this->actingAs($project->owner)
+            ->get(route('dashboard', [
+                'day' => '2026-02-31',
+                'status' => 'exploded',
+                'severity' => 'catastrophic',
+            ]))
+            ->assertOk();
+
+        $this->assertNull($response->viewData('selectedDay'));
+        $this->assertNull($response->viewData('selectedStatus'));
+        $this->assertNull($response->viewData('selectedSeverity'));
+        $this->assertCount(0, $response->viewData('dayResults'));
+        $response->assertDontSee('Clear day filter');
+    }
+
+    public function test_severity_drill_down_filters_the_open_defects_list(): void
+    {
+        $project = Project::factory()->create();
+        $owner = $project->owner;
+
+        $critical = $this->createDefect($project, 1, Defect::STATUS_OPEN, Defect::SEVERITY_CRITICAL);
+        $this->createDefect($project, 2, Defect::STATUS_OPEN, Defect::SEVERITY_MAJOR);
+        $this->createDefect($project, 3, Defect::STATUS_RESOLVED, Defect::SEVERITY_CRITICAL);
+
+        $response = $this->actingAs($owner)
+            ->get(route('dashboard', ['severity' => Defect::SEVERITY_CRITICAL]))
+            ->assertOk();
+
+        $this->assertSame(Defect::SEVERITY_CRITICAL, $response->viewData('selectedSeverity'));
+        $this->assertSame([$critical->getKey()], $response->viewData('openDefects')->pluck('id')->all());
+        $response->assertSee('Clear severity filter');
+    }
+
     public function test_metrics_exclude_other_projects_and_inactive_records(): void
     {
         $visible = Project::factory()->create();
@@ -313,12 +468,13 @@ class DashboardHttpTest extends TestCase
         return $this->actingAs($user)->get(route('dashboard'))->assertOk();
     }
 
-    private function createResult(TestRun $run, \DateTimeInterface $recordedAt): TestResult
+    private function createResult(TestRun $run, \DateTimeInterface $recordedAt, string $status = TestResult::STATUS_PASSED): TestResult
     {
         $runCase = TestRunCase::factory()->create(['test_run_id' => $run->id]);
 
         return TestResult::factory()->create([
             'test_run_case_id' => $runCase->id,
+            'status' => $status,
             'recorded_by' => $run->created_by,
             'recorded_at' => $recordedAt,
         ]);

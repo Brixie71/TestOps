@@ -23,13 +23,45 @@
             if (theme === 'dark') {
                 document.documentElement.classList.add('dark');
             }
+
+            // Restore the accent theme too, so the first paint already uses it.
+            try {
+                var accent = localStorage.getItem('testops-accent');
+
+                if (accent) {
+                    document.documentElement.setAttribute('data-accent', accent);
+                }
+            } catch (error) {}
+
+            // Restore the text-size scales before first paint as well.
+            try {
+                var sizes = JSON.parse(localStorage.getItem('testops-text-size') || '{}');
+                var sizeMap = {
+                    all: '--ui-scale',
+                    button: '--btn-scale',
+                    input: '--input-scale',
+                    table: '--table-scale'
+                };
+
+                Object.keys(sizeMap).forEach(function (key) {
+                    var value = Number(sizes[key]);
+
+                    if (isFinite(value) && value >= 50) {
+                        document.documentElement.style.setProperty(sizeMap[key], Math.min(value, 200) / 100);
+                    }
+                });
+            } catch (error) {}
         })();
     </script>
 
     {!! Vite::fonts(null) !!}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-cream-50 font-sans text-stone-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+<body
+    class="min-h-screen bg-cream-50 font-sans text-stone-900 antialiased dark:bg-slate-950 dark:text-slate-100"
+    @if (session('status')) data-flash-status="{{ session('status') }}" @endif
+    @if (session('error')) data-flash-error="{{ session('error') }}" @endif
+>
     <main class="relative flex min-h-screen flex-col items-center justify-center px-4 py-14 sm:px-6">
 
         {{-- Warm cream backdrop with a faint blueprint grid — indigo accents in dark mode --}}
@@ -65,12 +97,6 @@
                     <p class="mt-2.5 text-sm leading-relaxed text-stone-500 dark:text-slate-400">
                         Sign in to your TestOps workspace to manage test plans, runs, and releases.
                     </p>
-
-                    @if (session('status'))
-                        <div role="status" class="mt-6 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm leading-relaxed text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
-                            {{ session('status') }}
-                        </div>
-                    @endif
 
                     @if ($errors->any())
                         <div id="auth-errors" role="alert" class="mt-6 flex items-start gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3.5 dark:border-red-500/25 dark:bg-red-500/10">

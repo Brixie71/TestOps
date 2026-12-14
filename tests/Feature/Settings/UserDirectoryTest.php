@@ -5,6 +5,7 @@ namespace Tests\Feature\Settings;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class UserDirectoryTest extends TestCase
@@ -92,6 +93,34 @@ class UserDirectoryTest extends TestCase
             ->assertSee('System role')
             ->assertSee('Date created')
             ->assertSee('Search name, email, contact, job title...');
+    }
+
+    public function test_the_directory_shows_uploaded_pictures_and_falls_back_to_initials(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->superAdmin();
+
+        $withPicture = User::factory()->create([
+            'name' => 'Ava Cruz',
+            'account_status' => 'active',
+        ]);
+        Storage::disk('local')->put('avatars/'.$withPicture->getKey().'/a.jpg', 'image-bytes');
+        $withPicture->forceFill(['avatar_path' => 'avatars/'.$withPicture->getKey().'/a.jpg'])->save();
+
+        $withoutPicture = User::factory()->create([
+            'name' => 'Zoe Lim',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('settings.users'))
+            ->assertOk()
+            ->assertSee($withPicture->fresh()->avatarUrl(), false)
+            ->assertDontSee('users/'.$withoutPicture->getKey().'/avatar', false);
+
+        // Without an upload the row keeps the initials tile.
+        $this->assertNull($withoutPicture->avatarUrl());
     }
 
     public function test_directory_can_search_by_name(): void
